@@ -52,7 +52,7 @@ function RevenueChartBody({
           onClick={() => setHiddenRevenue(!hiddenRevenue)}
           className={`flex items-center gap-2 rounded-md px-1 py-0.5 transition-all duration-200 hover:bg-slate-50 active:scale-[0.98] ${hiddenRevenue ? 'opacity-40' : 'opacity-100'}`}
         >
-          <div className="w-4 h-3 bg-blue-500 rounded-sm" />
+          <div className="w-4 h-3 rounded-sm bg-emerald-500" />
           <span className="text-xs text-slate-600">Doanh Thu</span>
         </button>
         <button
@@ -90,9 +90,7 @@ export default function RevenueChart({
       _barFill:
         item._isCurrentYear === true
           ? green
-          : item._isCurrentYear === false
-            ? blue
-            : undefined,
+          : blue,
     }));
   }, [data]);
 
@@ -107,7 +105,7 @@ export default function RevenueChart({
     return formatNumber(value);
   };
 
-  const revenueColor = CHART_COLORS[0];
+  const revenueColor = CHART_COLORS[1];
   const customerColor = '#f59e0b';
 
   const bars = [

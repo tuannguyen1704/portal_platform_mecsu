@@ -8,27 +8,37 @@ import OrdersOverTimeChart from "../charts/OrdersOverTimeChart";
 import SkusOverTimeChart from "../charts/SkusOverTimeChart";
 
 export default function OverviewChartsSection({
-  chartData,
-  customersWindowUnique,
-  /** Remount charts when filters / data window change so Recharts runs enter animations */
+  revenueSeries,
+  customersSeries,
+  ordersSeries,
+  skusSeries,
   chartRemountKey,
 }) {
   const rk = chartRemountKey ?? "charts";
+
   return (
     <>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <RevenueChart key={rk} data={chartData} />
+        <RevenueChart
+          key={`${rk}-rev`}
+          data={revenueSeries.chartData}
+        />
         <CustomersOverTimeChart
-          key={rk}
-          data={chartData}
-          uniqueCustomersTotal={customersWindowUnique}
-          highlightLast={2}
+          key={`${rk}-cust`}
+          data={customersSeries.chartData}
+          uniqueCustomersTotal={customersSeries.customersWindowUnique}
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-        <OrdersOverTimeChart key={rk} data={chartData} highlightLast={2} />
-        <SkusOverTimeChart key={rk} data={chartData} highlightLast={2} />
+        <OrdersOverTimeChart
+          key={`${rk}-ord`}
+          data={ordersSeries.chartData}
+        />
+        <SkusOverTimeChart
+          key={`${rk}-sku`}
+          data={skusSeries.chartData}
+        />
       </div>
     </>
   );

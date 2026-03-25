@@ -1,5 +1,5 @@
 /**
- * KPI Cards section (donut charts live in the page layout below charts).
+ * KPI Cards section
  */
 
 import KPICards from "../ui/KPICards";

@@ -3,7 +3,11 @@
  * Higher-level business metric calculations: revenue by dimension, customer stats, etc.
  */
 
-import { PERIOD_TYPES, STANDARD_PRODUCT_LINES, LINE_DONUT_COLORS } from "./constants";
+import {
+  PERIOD_TYPES,
+  STANDARD_PRODUCT_LINES,
+  LINE_DONUT_COLORS,
+} from "./constants";
 import {
   calculateRevenue,
   countUniqueCustomers,
@@ -18,7 +22,9 @@ const STANDARD_LINE_BY_UPPER = new Map(
  * Chuẩn hóa mã line (không phân biệt hoa thường) → M00 | M1 | … hoặc null
  */
 export const canonicalStandardLine = (raw) => {
-  const u = String(raw ?? "").trim().toUpperCase();
+  const u = String(raw ?? "")
+    .trim()
+    .toUpperCase();
   return STANDARD_LINE_BY_UPPER.get(u) ?? null;
 };
 
@@ -437,7 +443,10 @@ export const getCustomerDetailMetrics = (rows) => {
   for (const row of rows) {
     revenue += row.total || 0;
     if (row.order_id) orderIds.add(row.order_id);
-    if (row.part_id) partIds.add(row.part_id);
+    const skuKey = row.part_id || row.part_number;
+    if (skuKey != null && String(skuKey).trim() !== "") {
+      partIds.add(String(skuKey));
+    }
   }
   const orders = orderIds.size;
   return {
@@ -449,10 +458,101 @@ export const getCustomerDetailMetrics = (rows) => {
 };
 
 /**
- * Chuỗi thời gian doanh thu & số đơn theo khách (Tháng / Quý / Năm).
- * Mỗi điểm: { period, name, revenue, orders } — name = period để hiển thị trục X.
+ * Min / max order Date objects from an arbitrary row array.
  */
-export const aggregateCustomerSalesByPeriod = (rows, periodType = PERIOD_TYPES.MONTH) => {
+export function getMinMaxOrderDates(rows) {
+  let min = null;
+  let max = null;
+  for (const row of rows || []) {
+    if (!row.orderDate) continue;
+    const d =
+      row.orderDate instanceof Date ? row.orderDate : new Date(row.orderDate);
+    if (Number.isNaN(d.getTime())) continue;
+    if (!min || d < min) min = d;
+    if (!max || d > max) max = d;
+  }
+  return { min, max };
+}
+
+/**
+ * Liệt kê đủ các kỳ (tháng / quý / năm / ngày) từ minDate → maxDate (cả hai đầu inclusive).
+ */
+function periodKeysBetween(minDate, maxDate, periodType) {
+  if (!minDate || !maxDate || minDate > maxDate) return [];
+
+  if (periodType === PERIOD_TYPES.YEAR) {
+    const y1 = minDate.getFullYear();
+    const y2 = maxDate.getFullYear();
+    const out = [];
+    for (let y = y1; y <= y2; y += 1) out.push(String(y));
+    return out;
+  }
+
+  if (periodType === PERIOD_TYPES.QUARTER) {
+    const y1 = minDate.getFullYear();
+    const q1 = Math.ceil((minDate.getMonth() + 1) / 3);
+    const y2 = maxDate.getFullYear();
+    const q2 = Math.ceil((maxDate.getMonth() + 1) / 3);
+    const out = [];
+    let y = y1;
+    let q = q1;
+    while (y < y2 || (y === y2 && q <= q2)) {
+      out.push(`${y}-Q${q}`);
+      q += 1;
+      if (q > 4) {
+        q = 1;
+        y += 1;
+      }
+    }
+    return out;
+  }
+
+  if (periodType === PERIOD_TYPES.DAY) {
+    const out = [];
+    const cur = new Date(minDate.getFullYear(), minDate.getMonth(), minDate.getDate());
+    const end = new Date(maxDate.getFullYear(), maxDate.getMonth(), maxDate.getDate());
+    while (cur <= end) {
+      const m = String(cur.getMonth() + 1).padStart(2, "0");
+      const day = String(cur.getDate()).padStart(2, "0");
+      out.push(`${cur.getFullYear()}-${m}-${day}`);
+      cur.setDate(cur.getDate() + 1);
+    }
+    return out;
+  }
+
+  // MONTH (default)
+  const out = [];
+  let y = minDate.getFullYear();
+  let m = minDate.getMonth();
+  const endY = maxDate.getFullYear();
+  const endM = maxDate.getMonth();
+  while (y < endY || (y === endY && m <= endM)) {
+    out.push(`${y}-${String(m + 1).padStart(2, "0")}`);
+    m += 1;
+    if (m > 11) {
+      m = 0;
+      y += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Chuỗi thời gian doanh thu & số đơn theo khách (Ngày / Tháng / Quý / Năm).
+ * Luôn trả đủ mọi kỳ từ đơn sớm nhất → muộn nhất (kỳ không có dữ liệu = 0).
+ * Mỗi điểm: { period, name, revenue, orders } — name = period để hiển thị trục X.
+ *
+ * @param {Array}  rows           - filtered rows cho 1 khách
+ * @param {string} periodType     - MONTH | QUARTER | YEAR | DAY
+ * @param {object} opts
+ * @param {Date}   opts.companyMin - (optional) min date to anchor the timeline
+ * @param {Date}   opts.companyMax - (optional) max date to anchor the timeline
+ */
+export const aggregateCustomerSalesByPeriod = (
+  rows,
+  periodType = PERIOD_TYPES.MONTH,
+  { companyMin, companyMax } = {},
+) => {
   if (!rows?.length) return [];
 
   const map = new Map();
@@ -469,6 +569,10 @@ export const aggregateCustomerSalesByPeriod = (rows, periodType = PERIOD_TYPES.M
     } else if (periodType === PERIOD_TYPES.QUARTER) {
       const q = Math.ceil((d.getMonth() + 1) / 3);
       key = `${d.getFullYear()}-Q${q}`;
+    } else if (periodType === PERIOD_TYPES.DAY) {
+      const day = String(d.getDate()).padStart(2, "0");
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      key = `${d.getFullYear()}-${m}-${day}`;
     } else {
       const m = String(d.getMonth() + 1).padStart(2, "0");
       key = `${d.getFullYear()}-${m}`;
@@ -482,12 +586,23 @@ export const aggregateCustomerSalesByPeriod = (rows, periodType = PERIOD_TYPES.M
     if (row.order_id) bucket.orderIds.add(row.order_id);
   }
 
-  return Array.from(map.entries())
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([period, v]) => ({
+  // Customer's own data range — used when no company-wide bounds are given
+  const { min: custMin, max: custMax } = getMinMaxOrderDates(rows);
+
+  // Company-wide bounds override customer bounds so the timeline always
+  // spans the full dataset, independent of header datebox filters.
+  const min = companyMin ?? custMin;
+  const max = companyMax ?? custMax;
+  if (min == null || max == null) return [];
+
+  const allKeys = periodKeysBetween(min, max, periodType);
+  return allKeys.map((period) => {
+    const v = map.get(period);
+    return {
       period,
       name: period,
-      revenue: v.revenue,
-      orders: v.orderIds.size,
-    }));
+      revenue: v ? v.revenue : 0,
+      orders: v ? v.orderIds.size : 0,
+    };
+  });
 };

@@ -83,7 +83,7 @@ function DonutCardShell({ title, headerRight, children }) {
           {headerRight}
         </div>
       </div>
-      <div className="flex-1 flex items-center justify-center w-full min-h-[320px]">
+      <div className="flex min-h-[320px] w-full flex-1 items-center justify-center py-2">
         {children}
       </div>
     </div>
@@ -252,7 +252,18 @@ function StandardLineDonut({ series }) {
   );
 }
 
-function RevenueDonut({ data }) {
+/** Chỉ giữ slice ≥ minShare * tổng doanh thu (vd. 1%). Nếu rỗng thì giữ 1 người cao nhất. */
+function filterSalePersonDonutByMinShare(all, minShare = 0.01) {
+  if (!all?.length) return [];
+  const grandTotal = all.reduce((s, d) => s + (d.value || 0), 0);
+  if (grandTotal <= 0) return all;
+  const kept = all.filter((d) => (d.value || 0) / grandTotal >= minShare);
+  if (kept.length > 0) return kept;
+  const top = [...all].sort((a, b) => (b.value || 0) - (a.value || 0))[0];
+  return top ? [top] : [];
+}
+
+function RevenueDonut({ data, tooltipPercentDenominator }) {
   const [hiddenItems, setHiddenItems] = useState(() => new Set());
   const [activeIndex, setActiveIndex] = useState(null);
 
@@ -292,6 +303,11 @@ function RevenueDonut({ data }) {
     [chartData],
   );
 
+  const tooltipTotalForPct =
+    tooltipPercentDenominator != null && tooltipPercentDenominator > 0
+      ? tooltipPercentDenominator
+      : totalVisibleRevenue;
+
   const handleMouseEnter = useCallback((_, index) => {
     setActiveIndex(index);
   }, []);
@@ -306,7 +322,7 @@ function RevenueDonut({ data }) {
 
   return (
     <div className="flex w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-center">
-      <div className="h-[320px] w-full max-w-[320px] sm:h-[340px]">
+      <div className="h-[320px] w-full max-w-[320px] shrink-0 sm:h-[340px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
             <Pie
@@ -347,7 +363,7 @@ function RevenueDonut({ data }) {
               content={(props) => (
                 <LineDonutTooltip
                   {...props}
-                  totalRevenue={totalVisibleRevenue}
+                  totalRevenue={tooltipTotalForPct}
                 />
               )}
               cursor={false}
@@ -356,7 +372,7 @@ function RevenueDonut({ data }) {
         </ResponsiveContainer>
       </div>
       {/* Legend tùy chỉnh: luôn hiển thị đủ mục (Recharts Legend chỉ theo data Pie → bị mất khi ẩn) */}
-      <div className="flex max-h-[280px] w-full min-w-0 flex-1 flex-col justify-center gap-2 overflow-y-auto pl-0 sm:max-w-[min(100%,20rem)] sm:pl-2">
+      <div className="flex w-full min-w-0 flex-1 flex-col justify-center gap-2 pl-0 sm:max-w-[min(100%,24rem)] sm:pl-2">
         {data.map((entry, index) => {
           const fill = CHART_COLORS[index % CHART_COLORS.length];
           const isHidden = hiddenItems.has(entry.name);
@@ -373,7 +389,7 @@ function RevenueDonut({ data }) {
                   toggleItem(entry.name, isOnlyOneVisible);
                 }
               }}
-              className={`flex cursor-pointer select-none items-start gap-2.5 text-xs transition-all duration-300 sm:text-sm ${
+              className={`flex cursor-pointer select-none items-center gap-2.5 text-xs transition-all duration-300 sm:text-sm ${
                 isHidden ? "opacity-40" : "opacity-100"
               } ${isOnlyOneVisible ? "cursor-not-allowed" : ""}`}
               title={
@@ -385,7 +401,7 @@ function RevenueDonut({ data }) {
               }
             >
               <span
-                className="mt-0.5 h-3.5 w-7 shrink-0 rounded-full shadow-sm"
+                className="h-3.5 w-7 shrink-0 rounded-full shadow-sm"
                 style={{ backgroundColor: fill }}
                 aria-hidden
               />
@@ -445,11 +461,14 @@ export default function OverviewRevenueDonuts() {
     [getFilteredData, filters],
   );
 
-  const saleDonutData = useMemo(() => {
-    return calculateRevenueBySalePerson(filteredData).map((r) => ({
+  const { saleDonutData, saleDonutGrandTotal } = useMemo(() => {
+    const all = calculateRevenueBySalePerson(filteredData).map((r) => ({
       name: r.salePerson,
       value: r.revenue,
     }));
+    const grandTotal = all.reduce((s, d) => s + (d.value || 0), 0);
+    const filtered = filterSalePersonDonutByMinShare(all, 0.01);
+    return { saleDonutData: filtered, saleDonutGrandTotal: grandTotal };
   }, [filteredData]);
 
   const filterSummary = useMemo(() => {
@@ -484,7 +503,10 @@ export default function OverviewRevenueDonuts() {
           </span>
         }
       >
-        <RevenueDonut data={saleDonutData} />
+        <RevenueDonut
+          data={saleDonutData}
+          tooltipPercentDenominator={saleDonutGrandTotal}
+        />
       </DonutCardShell>
     </div>
   );

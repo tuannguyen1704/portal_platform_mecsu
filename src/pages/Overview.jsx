@@ -4,7 +4,7 @@
  * Responsibilities:
  *  - Fetch raw state from useData()
  *  - Compute chart series, window metrics, KPI stats
- *  - Render layout: header bar → KPI+Donuts → Charts → Tables
+ *  - Render layout: … → 2 donut → 2 bảng Sale Person → 2 bảng Top 20 KH
  *
  * All heavy computation (chart series, KPI stats, table aggregations) stays here so
  * child components receive plain data props and stay pure / testable.
@@ -14,9 +14,10 @@ import { useMemo } from "react";
 import { useData } from "../context/DataContext";
 import OverviewSalesBar from "../components/overview/OverviewSalesBar";
 import OverviewKPISection from "../components/overview/OverviewKPISection";
-import OverviewRevenueDonuts from "../components/overview/OverviewRevenueDonuts";
 import OverviewChartsSection from "../components/overview/OverviewChartsSection";
-import OverviewTablesSection from "../components/overview/OverviewTablesSection";
+import OverviewRevenueDonuts from "../components/overview/OverviewRevenueDonuts";
+import OverviewSalePersonTables from "../components/overview/OverviewSalePersonTables";
+import OverviewTopCustomerTables from "../components/overview/OverviewTopCustomerTables";
 import { PageSkeleton } from "../components/ui/Skeleton";
 import {
   buildRollingMonthSeries,
@@ -30,11 +31,8 @@ import {
   calculateMoMChange,
   calculateYoYChange,
 } from "../utils/dataTransform";
-import {
-  getDataForPeriods,
-  countUniqueAcrossPeriods,
-} from "../utils/batchData";
 import { firstOrderMatchesNewInPeriod } from "../utils/filterData";
+import { countUniqueAcrossPeriods } from "../utils/batchData";
 
 export default function Overview() {
   const {
@@ -42,11 +40,9 @@ export default function Overview() {
     filters,
     isLoading,
     indexManager,
-    combinedData,
     indexBuildId,
+    combinedData,
   } = useData();
-
-  // ── Derived: filtered data for KPI / table aggregations ────────────────────
   const filteredData = useMemo(
     () => getFilteredData(),
     [
@@ -60,28 +56,21 @@ export default function Overview() {
     ],
   );
 
-  // ── Derived: chart time-series + window metrics ─────────────────────────────
-  const chartMetrics = useMemo(() => {
-    const empty = {
-      chartData: [],
-      customersWindowUnique: 0,
-    };
-    if (!indexManager?.getIndexes()) return empty;
-    const indexes = indexManager.getIndexes();
+  const indexes = indexManager?.getIndexes();
 
-    // Year mode: one bar per month, window = all months in that year
+  // ── Derived: chart time-series (follows global filter periodType) ────────────
+  const chartMetrics = useMemo(() => {
+    const empty = { chartData: [], customersWindowUnique: 0 };
+    if (!indexes) return empty;
+
     if (filters.periodType === "year") {
       const y = resolveChartYearForYearMode(filters);
       if (y == null) return empty;
       const series = buildYearTotalChartSeries(indexes, y);
       const point = series[0];
-      return {
-        chartData: series,
-        customersWindowUnique: point?.customers ?? 0,
-      };
+      return { chartData: series, customersWindowUnique: point?.customers ?? 0 };
     }
 
-    // Quarter mode: 4Q of prev year + Q1..current in current year
     if (filters.periodType === "quarter") {
       const endQ = resolveChartEndQuarterKey(filters, indexManager);
       if (!endQ) return empty;
@@ -96,7 +85,6 @@ export default function Overview() {
         }
       }
 
-      // Batch fetch all previous-year quarters (N+1 → 1 call)
       const prevQuarters = series
         .map((s) => s.period)
         .filter((p) => {
@@ -104,7 +92,7 @@ export default function Overview() {
           return m && parseInt(m[1], 10) !== maxYear;
         });
 
-      const customersWindowUnique = countUniqueAcrossPeriods(
+      const customersWindowUniqueBase = countUniqueAcrossPeriods(
         indexes,
         "quarter",
         prevQuarters,
@@ -119,13 +107,14 @@ export default function Overview() {
           if (s.customers > currentYearCust) currentYearCust = s.customers;
         }
       }
+
       return {
         chartData: series,
-        customersWindowUnique: customersWindowUnique + currentYearCust,
+        customersWindowUnique: customersWindowUniqueBase + currentYearCust,
       };
     }
 
-    // Month mode: last 13 months rolling
+    // Month mode (default) — last 13 months rolling
     const endKey = resolveChartEndMonthKey(filters, indexManager);
     if (!endKey) return empty;
     const series = buildRollingMonthSeries(indexes, endKey, 13, filters);
@@ -135,10 +124,7 @@ export default function Overview() {
       monthKeys,
       filters,
     );
-    return {
-      chartData: series,
-      customersWindowUnique,
-    };
+    return { chartData: series, customersWindowUnique };
   }, [filters, indexManager, indexBuildId]);
 
   // ── Derived: KPI stats (computed once at page level, shared with KPICards) ─
@@ -293,20 +279,20 @@ export default function Overview() {
       />
 
       <OverviewChartsSection
-        chartData={chartMetrics.chartData}
-        customersWindowUnique={chartMetrics.customersWindowUnique}
+        revenueSeries={chartMetrics}
+        customersSeries={chartMetrics}
+        ordersSeries={chartMetrics}
+        skusSeries={chartMetrics}
         chartRemountKey={`${filters.periodType}-${String(filters.periodValue)}-${filters.customerType}-${indexBuildId}`}
       />
 
       <OverviewRevenueDonuts
-        key={`${filters.periodType}-${String(filters.periodValue)}-${filters.customerType}-${indexBuildId}`}
+        key={`donuts-${filters.periodType}-${String(filters.periodValue)}-${filters.customerType}-${indexBuildId}`}
       />
 
-      <OverviewTablesSection
-        filteredData={filteredData}
-        combinedData={combinedData}
-        filters={filters}
-      />
+      <OverviewSalePersonTables filteredData={filteredData} />
+
+      <OverviewTopCustomerTables filteredData={filteredData} combinedData={combinedData} />
     </div>
   );
 }

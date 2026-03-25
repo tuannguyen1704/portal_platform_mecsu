@@ -147,10 +147,10 @@ export default function DataTable({
       );
     }
 
-    /** Doanh thu Tr/Tỷ — xanh (bảng Sale Person - Doanh Thu) */
+    /** Doanh thu Tr/Tỷ — xanh dương (bảng Sale Person - Doanh Thu) */
     if (column.format === "revenueKpi") {
       return (
-        <span className="font-semibold text-emerald-600 tabular-nums">
+        <span className="font-semibold text-blue-600 tabular-nums">
           {formatRevenueKpi(value)}
         </span>
       );
@@ -165,10 +165,19 @@ export default function DataTable({
       );
     }
 
-    /** Cột KH (bảng Sale Person - Số Khách Hàng): cam đậm, căn giữa */
+    /** Doanh thu Tr/Tỷ — chữ đậm (bảng Top 20 KH - Số Đơn, cột phụ) */
+    if (column.format === "revenueKpiDark") {
+      return (
+        <span className="font-medium text-slate-900 tabular-nums">
+          {formatRevenueKpi(value)}
+        </span>
+      );
+    }
+
+    /** Cột KH (bảng Sale Person - Số Khách Hàng): cam đậm */
     if (column.format === "khOrange") {
       return (
-        <span className="block w-full font-semibold tabular-nums text-orange-600">
+        <span className="font-semibold tabular-nums text-orange-600">
           {formatNumber(value)}
         </span>
       );

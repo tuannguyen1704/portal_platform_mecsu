@@ -174,12 +174,20 @@ export function PageSkeleton() {
         <SkeletonChart />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <SkeletonChart />
+        <SkeletonChart />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <SkeletonDonut />
         <SkeletonDonut />
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <SkeletonTable rows={8} cols={4} />
-        <SkeletonTable rows={8} cols={4} />
+        <SkeletonTable rows={6} cols={5} />
+        <SkeletonTable rows={6} cols={5} />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <SkeletonTable rows={6} cols={4} />
+        <SkeletonTable rows={6} cols={4} />
       </div>
     </div>
   );

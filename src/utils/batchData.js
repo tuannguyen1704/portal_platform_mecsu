@@ -59,11 +59,24 @@ export function getDataForPeriods(indexes, periodType, periodKeys, filters) {
 
   const result = new Map();
   for (const key of periodKeys) {
-    let rows = baseIndex.get(key) || [];
+    let lookupKey = key;
+    if (periodType === "year") {
+      const n = typeof key === "number" ? key : parseInt(String(key), 10);
+      if (!Number.isNaN(n)) lookupKey = n;
+    }
+    let rows =
+      baseIndex.get(lookupKey) ??
+      baseIndex.get(String(lookupKey)) ??
+      [];
     if (filters?.customerType === "new" && indexes?.firstAppearanceDay) {
       rows = rows.filter((row) => {
         const firstDay = indexes.firstAppearanceDay.get(row.organization_id);
-        return firstOrderMatchesNewInPeriod(firstDay, filters.periodType, key, filters.year);
+        return firstOrderMatchesNewInPeriod(
+          firstDay,
+          filters.periodType,
+          String(lookupKey),
+          filters.year,
+        );
       });
     }
     result.set(key, rows);

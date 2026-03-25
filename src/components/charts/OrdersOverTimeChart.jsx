@@ -73,7 +73,7 @@ function OrdersBarBody({ chartData, height, barColor, hidden, setHidden }) {
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload;
-                const color = barColor(row, row._idx);
+                const color = barColor(row);
                 const val = payload[0].value;
                 return (
                   <RechartsCompactTooltipShell
@@ -101,7 +101,7 @@ function OrdersBarBody({ chartData, height, barColor, hidden, setHidden }) {
               {chartData.map((entry, index) => (
                 <Cell
                   key={`o-${entry.dateLabel}-${index}`}
-                  fill={barColor(entry, index)}
+                  fill={barColor(entry)}
                 />
               ))}
             </Bar>
@@ -125,15 +125,16 @@ function OrdersBarBody({ chartData, height, barColor, hidden, setHidden }) {
   );
 }
 
-export default function OrdersOverTimeChart({ data, highlightLast = 2 }) {
+export default function OrdersOverTimeChart({
+  data,
+}) {
   const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const useYearBarColors = useMemo(
-    () =>
-      !!data?.some(
-        (d) => d._isCurrentYear === true || d._isCurrentYear === false,
-      ),
+  const hasYearFlag = useMemo(
+    () => !!data?.some(
+      (d) => d._isCurrentYear === true || d._isCurrentYear === false,
+    ),
     [data],
   );
 
@@ -150,16 +151,16 @@ export default function OrdersOverTimeChart({ data, highlightLast = 2 }) {
     });
   }, [data]);
 
-  const startHighlight = Math.max(0, chartData.length - highlightLast);
-
-  const barColor = (entry, index) =>
-    useYearBarColors
-      ? entry._isCurrentYear
-        ? GREEN
-        : BLUE
-      : index >= startHighlight
-        ? GREEN
-        : BLUE;
+  const barColor = useMemo(
+    () =>
+      (entry) =>
+        hasYearFlag
+          ? entry._isCurrentYear
+            ? GREEN
+            : BLUE
+          : BLUE,
+    [hasYearFlag],
+  );
 
   const title = "Số Đơn Hàng theo Thời Gian";
 

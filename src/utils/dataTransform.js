@@ -80,6 +80,11 @@ export const resolveChartEndMonthKey = (filters, indexManager) => {
   if (!filters || !indexManager?.getMonthsForYear) return null;
   const { periodType, periodValue, year } = filters;
 
+  if (periodType === PERIOD_TYPES.DAY && periodValue) {
+    const dm = periodValue.match(/^(\d{4})-(\d{2})-\d{2}$/);
+    if (dm) return `${dm[1]}-${dm[2]}`;
+  }
+
   if (periodType === PERIOD_TYPES.MONTH && periodValue) {
     return periodValue;
   }
@@ -104,6 +109,16 @@ export const resolveChartEndMonthKey = (filters, indexManager) => {
 export const resolveChartEndQuarterKey = (filters, indexManager) => {
   if (!filters || !indexManager?.getQuartersForYear) return null;
   const { periodType, periodValue, year } = filters;
+
+  if (periodType === PERIOD_TYPES.DAY && periodValue) {
+    const dm = periodValue.match(/^(\d{4})-(\d{2})-\d{2}$/);
+    if (dm) {
+      const y = parseInt(dm[1], 10);
+      const month = parseInt(dm[2], 10);
+      const q = Math.ceil(month / 3);
+      return `${y}-Q${q}`;
+    }
+  }
 
   if (periodType === PERIOD_TYPES.QUARTER && periodValue) {
     return periodValue;
@@ -138,6 +153,14 @@ export const resolveChartEndQuarterKey = (filters, indexManager) => {
 export const resolveChartYearForYearMode = (filters) => {
   if (!filters) return null;
   const pv = filters.periodValue;
+  if (
+    filters.periodType === PERIOD_TYPES.DAY &&
+    pv &&
+    /^\d{4}-\d{2}-\d{2}$/.test(String(pv))
+  ) {
+    const n = parseInt(String(pv).slice(0, 4), 10);
+    if (!Number.isNaN(n)) return n;
+  }
   if (pv != null && pv !== "" && /^\d{4}$/.test(String(pv))) {
     const n = parseInt(String(pv), 10);
     if (!Number.isNaN(n)) return n;
@@ -147,6 +170,103 @@ export const resolveChartYearForYearMode = (filters) => {
   if (typeof y === "number") return Number.isNaN(y) ? null : y;
   const n = parseInt(String(y), 10);
   return Number.isNaN(n) ? null : n;
+};
+
+/** Mốc ngày cuối cho cửa sổ biểu đồ theo ngày (rolling). */
+export const resolveChartEndDayKey = (filters, indexManager) => {
+  if (!filters || !indexManager) return null;
+  const { periodType, periodValue, year } = filters;
+
+  if (periodType === PERIOD_TYPES.DAY && periodValue) return periodValue;
+
+  if (periodType === PERIOD_TYPES.MONTH && periodValue) {
+    const days = indexManager.getDaysForMonth(periodValue);
+    if (days.length) return days[days.length - 1];
+    const m = periodValue.match(/^(\d{4})-(\d{2})$/);
+    if (m) {
+      const y = parseInt(m[1], 10);
+      const mo = parseInt(m[2], 10);
+      const lastD = new Date(y, mo, 0).getDate();
+      return `${y}-${String(mo).padStart(2, "0")}-${String(lastD).padStart(2, "0")}`;
+    }
+  }
+
+  if (periodType === PERIOD_TYPES.QUARTER && periodValue) {
+    const m = periodValue.match(/^(\d{4})-Q([1-4])$/);
+    if (m) {
+      const y = parseInt(m[1], 10);
+      const q = parseInt(m[2], 10);
+      const lastM = q * 3;
+      const ym = `${y}-${String(lastM).padStart(2, "0")}`;
+      const days = indexManager.getDaysForMonth(ym);
+      if (days.length) return days[days.length - 1];
+      const lastD = new Date(y, lastM, 0).getDate();
+      return `${y}-${String(lastM).padStart(2, "0")}-${String(lastD).padStart(2, "0")}`;
+    }
+  }
+
+  if (periodType === PERIOD_TYPES.YEAR) {
+    const y =
+      typeof year === "number" ? year : parseInt(String(year ?? ""), 10);
+    if (!Number.isNaN(y)) {
+      const months = indexManager.getMonthsForYear(y);
+      if (months.length) {
+        const lastMonth = months[months.length - 1];
+        const days = indexManager.getDaysForMonth(lastMonth);
+        if (days.length) return days[days.length - 1];
+      }
+      return `${y}-12-31`;
+    }
+  }
+
+  const all = indexManager.getAllDays();
+  return all.length ? all[all.length - 1] : null;
+};
+
+function addCalendarDays(dayKey, delta) {
+  const parts = dayKey.split("-").map((x) => parseInt(x, 10));
+  const y = parts[0];
+  const mo = parts[1];
+  const d = parts[2];
+  if (Number.isNaN(y) || Number.isNaN(mo) || Number.isNaN(d)) return dayKey;
+  const dt = new Date(Date.UTC(y, mo - 1, d + delta));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+}
+
+/**
+ * Chuỗi theo ngày (rolling) — dùng cho biểu đồ khi chọn "Ngày".
+ */
+export const buildRollingDaySeries = (
+  indexes,
+  endDayKey,
+  spanDays = 35,
+  filters,
+) => {
+  if (!indexes || !endDayKey || typeof endDayKey !== "string") return [];
+  const keys = [];
+  let cur = endDayKey;
+  for (let i = 0; i < spanDays; i++) {
+    keys.unshift(cur);
+    cur = addCalendarDays(cur, -1);
+  }
+  const byPeriod = getDataForPeriods(indexes, PERIOD_TYPES.DAY, keys, filters);
+
+  return keys.map((period) => {
+    const rows = byPeriod.get(period) || [];
+    const revenue = calculateRevenue(rows);
+    const customers = countUniqueCustomers(rows);
+    const orders = countUniqueOrders(rows);
+    const skus = countUniqueSkus(rows);
+    return {
+      period,
+      name: period,
+      revenue,
+      customers,
+      orders,
+      skus,
+      avgRevenuePerCustomer: customers > 0 ? revenue / customers : 0,
+    };
+  });
 };
 
 function formatQuarterKey(year, q) {
@@ -251,6 +371,9 @@ export const buildRollingMonthSeries = (
   let m = parseInt(parts[1], 10);
   if (Number.isNaN(y) || Number.isNaN(m)) return [];
 
+  // "Current year" = năm của endMonthKey (kỳ gần nhất được chọn)
+  const currentYear = y;
+
   const keys = [];
   for (let i = 0; i < spanMonths; i++) {
     keys.unshift(`${y}-${String(m).padStart(2, "0")}`);
@@ -271,6 +394,8 @@ export const buildRollingMonthSeries = (
 
   return keys.map((period) => {
     const rows = byPeriod.get(period) || [];
+    const monthYear = parseInt(period.slice(0, 4), 10);
+    const isCurrentYear = !Number.isNaN(monthYear) && monthYear === currentYear;
     const revenue = calculateRevenue(rows);
     const customers = countUniqueCustomers(rows);
     const orders = countUniqueOrders(rows);
@@ -283,6 +408,7 @@ export const buildRollingMonthSeries = (
       orders,
       skus,
       avgRevenuePerCustomer: customers > 0 ? revenue / customers : 0,
+      _isCurrentYear: isCurrentYear,
     };
   });
 };
@@ -435,6 +561,132 @@ export const buildRollingQuarterSeries = (
       _isCurrentYear: isCurrentYear,
     };
   });
+};
+
+/**
+ * Chuỗi + tổng KH cửa sổ cho một biểu đồ Overview theo độ chi tiết riêng (Ngày/Tháng/Quý/Năm).
+ */
+export const buildOverviewChartWindow = (
+  indexes,
+  indexManager,
+  baseFilters,
+  granularity,
+) => {
+  const empty = { chartData: [], customersWindowUnique: 0 };
+  if (!indexes || !indexManager || !baseFilters || !granularity) return empty;
+
+  if (granularity === PERIOD_TYPES.YEAR) {
+    const endY = resolveChartYearForYearMode(baseFilters);
+    if (endY == null) return empty;
+    const spanYears = 5;
+    const years = [];
+    for (let i = 0; i < spanYears; i++) years.unshift(endY - i);
+    const keys = years.map((y) => String(y));
+    const yearFilters = { ...baseFilters, periodType: PERIOD_TYPES.YEAR };
+    const byPeriod = getDataForPeriods(
+      indexes,
+      PERIOD_TYPES.YEAR,
+      keys,
+      yearFilters,
+    );
+    const chartData = years.map((y) => {
+      const rows = byPeriod.get(String(y)) || [];
+      const revenue = calculateRevenue(rows);
+      const customers = countUniqueCustomers(rows);
+      return {
+        period: String(y),
+        name: String(y),
+        revenue,
+        customers,
+        orders: countUniqueOrders(rows),
+        skus: countUniqueSkus(rows),
+        avgRevenuePerCustomer: customers > 0 ? revenue / customers : 0,
+        _isCurrentYear: y === endY,
+      };
+    });
+    const customersWindowUnique = countUniqueAcrossPeriods(
+      indexes,
+      PERIOD_TYPES.YEAR,
+      keys,
+      "organization_id",
+      yearFilters,
+    );
+    return { chartData, customersWindowUnique };
+  }
+
+  if (granularity === PERIOD_TYPES.QUARTER) {
+    const endQ = resolveChartEndQuarterKey(baseFilters, indexManager);
+    if (!endQ) return empty;
+    const series = buildRollingQuarterSeries(indexes, endQ, baseFilters);
+
+    let maxYear = 0;
+    for (const s of series) {
+      const m = s.period.match(/^(\d{4})-Q[1-4]$/);
+      if (m) {
+        const y = parseInt(m[1], 10);
+        if (y > maxYear) maxYear = y;
+      }
+    }
+
+    const prevQuarters = series
+      .map((s) => s.period)
+      .filter((p) => {
+        const m = p.match(/^(\d{4})-Q[1-4]$/);
+        return m && parseInt(m[1], 10) !== maxYear;
+      });
+
+    const customersWindowUniqueBase = countUniqueAcrossPeriods(
+      indexes,
+      PERIOD_TYPES.QUARTER,
+      prevQuarters,
+      "organization_id",
+      baseFilters,
+    );
+
+    let currentYearCust = 0;
+    for (const s of series) {
+      const m = s.period.match(/^(\d{4})-Q[1-4]$/);
+      if (m && parseInt(m[1], 10) === maxYear) {
+        if (s.customers > currentYearCust) currentYearCust = s.customers;
+      }
+    }
+
+    return {
+      chartData: series,
+      customersWindowUnique: customersWindowUniqueBase + currentYearCust,
+    };
+  }
+
+  if (granularity === PERIOD_TYPES.MONTH) {
+    const endKey = resolveChartEndMonthKey(baseFilters, indexManager);
+    if (!endKey) return empty;
+    const series = buildRollingMonthSeries(indexes, endKey, 13, baseFilters);
+    const monthKeys = series.map((s) => s.period);
+    const customersWindowUnique = countUniqueCustomersAcrossMonths(
+      indexes,
+      monthKeys,
+      baseFilters,
+    );
+    return { chartData: series, customersWindowUnique };
+  }
+
+  if (granularity === PERIOD_TYPES.DAY) {
+    const endDay = resolveChartEndDayKey(baseFilters, indexManager);
+    if (!endDay) return empty;
+    const dayFilters = { ...baseFilters, periodType: PERIOD_TYPES.DAY };
+    const series = buildRollingDaySeries(indexes, endDay, 35, dayFilters);
+    const dayKeys = series.map((s) => s.period);
+    const customersWindowUnique = countUniqueAcrossPeriods(
+      indexes,
+      PERIOD_TYPES.DAY,
+      dayKeys,
+      "organization_id",
+      dayFilters,
+    );
+    return { chartData: series, customersWindowUnique };
+  }
+
+  return empty;
 };
 
 // ── KPI & Chart Helpers ───────────────────────────────────────────────────────

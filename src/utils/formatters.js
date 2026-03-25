@@ -181,6 +181,35 @@ export const formatRevenueKpi = (value) => {
   return new Intl.NumberFormat("vi-VN").format(value);
 };
 
+/** Format TB/Đơn — không có phần thập phân */
+export const formatRevenueKpiInteger = (value) => {
+  if (value == null || isNaN(value)) return "0";
+
+  const billion = 1_000_000_000;
+  const million = 1_000_000;
+
+  if (value >= billion) {
+    const inBillions = value / billion;
+    const formatted = new Intl.NumberFormat("vi-VN", {
+      maximumFractionDigits: 0,
+    }).format(Math.round(inBillions));
+    return `${formatted} Tỷ`;
+  }
+
+  if (value >= million) {
+    const inMillions = value / million;
+    const formatted = new Intl.NumberFormat("vi-VN", {
+      maximumFractionDigits: 0,
+    }).format(Math.round(inMillions));
+    return `${formatted} Tr`;
+  }
+
+  // < 1 triệu (vd. TB/Đơn ~848.801 VND) — chỉ số nguyên, không phần thập phân
+  return new Intl.NumberFormat("vi-VN", {
+    maximumFractionDigits: 0,
+  }).format(Math.round(value));
+};
+
 /**
  * Get change color class
  */

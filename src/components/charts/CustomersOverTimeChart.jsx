@@ -77,7 +77,7 @@ function CustomersBarBody({
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload;
-                const color = barColor(row, row._idx);
+                const color = barColor(row);
                 const val = payload[0].value;
                 return (
                   <RechartsCompactTooltipShell
@@ -103,7 +103,7 @@ function CustomersBarBody({
               animationEasing="ease-out"
             >
               {chartData.map((entry, index) => (
-                <Cell key={`c-${entry.name}-${index}`} fill={barColor(entry, index)} />
+                <Cell key={`c-${entry.name}-${index}`} fill={barColor(entry)} />
               ))}
             </Bar>
           </BarChart>
@@ -125,13 +125,12 @@ function CustomersBarBody({
 
 export default function CustomersOverTimeChart({
   data,
-  highlightLast = 2,
   uniqueCustomersTotal,
 }) {
   const [hiddenCustomers, setHiddenCustomers] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const useYearBarColors = useMemo(
+  const hasYearFlag = useMemo(
     () =>
       !!data?.some(
         (d) => d._isCurrentYear === true || d._isCurrentYear === false,
@@ -155,16 +154,16 @@ export default function CustomersOverTimeChart({
     return chartData.reduce((s, d) => s + (d.customers || 0), 0);
   }, [chartData, uniqueCustomersTotal]);
 
-  const startHighlight = Math.max(0, chartData.length - highlightLast);
-
-  const barColor = (entry, index) =>
-    useYearBarColors
-      ? entry._isCurrentYear
-        ? GREEN
-        : BLUE
-      : index >= startHighlight
-        ? GREEN
-        : BLUE;
+  const barColor = useMemo(
+    () =>
+      (entry) =>
+        hasYearFlag
+          ? entry._isCurrentYear
+            ? GREEN
+            : BLUE
+          : BLUE,
+    [hasYearFlag],
+  );
 
   const title = 'Số Khách Hàng theo Thời Gian';
 

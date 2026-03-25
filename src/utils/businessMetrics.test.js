@@ -3,6 +3,8 @@
  */
 import { describe, it, expect } from "vitest";
 import {
+  aggregateCustomerSalesByPeriod,
+  getMinMaxOrderDates,
   canonicalStandardLine,
   buildStandardLineDonutData,
   calculateRevenueByLine,
@@ -12,7 +14,11 @@ import {
   calculateRevenueByProduct,
   getCustomerDetailMetrics,
 } from "./businessMetrics";
-import { STANDARD_PRODUCT_LINES, LINE_DONUT_COLORS } from "./constants";
+import {
+  STANDARD_PRODUCT_LINES,
+  LINE_DONUT_COLORS,
+  PERIOD_TYPES,
+} from "./constants";
 
 describe("canonicalStandardLine", () => {
   it("normalizes to uppercase", () => {
@@ -155,6 +161,102 @@ describe("calculateRevenueByProduct", () => {
     expect(result).toHaveLength(2);
     const sku1 = result.find((r) => r.partNumber === "SKU001");
     expect(sku1.revenue).toBe(300);
+  });
+});
+
+describe("getMinMaxOrderDates", () => {
+  it("returns nulls for empty array", () => {
+    expect(getMinMaxOrderDates([])).toEqual({ min: null, max: null });
+    expect(getMinMaxOrderDates(null)).toEqual({ min: null, max: null });
+    expect(getMinMaxOrderDates(undefined)).toEqual({ min: null, max: null });
+  });
+
+  it("finds min and max dates", () => {
+    const rows = [
+      { orderDate: new Date("2025-07-15") },
+      { orderDate: new Date("2025-01-01") },
+      { orderDate: new Date("2025-12-31") },
+    ];
+    const { min, max } = getMinMaxOrderDates(rows);
+    expect(min?.toDateString()).toBe(new Date("2025-01-01").toDateString());
+    expect(max?.toDateString()).toBe(new Date("2025-12-31").toDateString());
+  });
+
+  it("skips rows without orderDate", () => {
+    const rows = [
+      { orderDate: new Date("2025-03-10") },
+      { total: 100 },
+      { orderDate: new Date("2025-01-01") },
+    ];
+    const { min, max } = getMinMaxOrderDates(rows);
+    expect(min?.toDateString()).toBe(new Date("2025-01-01").toDateString());
+    expect(max?.toDateString()).toBe(new Date("2025-03-10").toDateString());
+  });
+});
+
+describe("aggregateCustomerSalesByPeriod", () => {
+  it("fills all months from earliest to latest order with zeros in between", () => {
+    const rows = [
+      { orderDate: new Date("2025-03-10"), total: 100, order_id: "A" },
+      { orderDate: new Date("2025-05-10"), total: 50, order_id: "B" },
+    ];
+    const r = aggregateCustomerSalesByPeriod(rows, PERIOD_TYPES.MONTH);
+    expect(r.map((x) => x.period)).toEqual(["2025-03", "2025-04", "2025-05"]);
+    expect(r[1].revenue).toBe(0);
+    expect(r[1].orders).toBe(0);
+    expect(r[0].orders).toBe(1);
+    expect(r[2].orders).toBe(1);
+  });
+
+  it("fills all quarters from min to max date inclusive", () => {
+    const rows = [
+      { orderDate: new Date("2025-11-01"), total: 1, order_id: "x" },
+      { orderDate: new Date("2026-02-01"), total: 1, order_id: "y" },
+    ];
+    const r = aggregateCustomerSalesByPeriod(rows, PERIOD_TYPES.QUARTER);
+    expect(r.map((x) => x.period)).toEqual(["2025-Q4", "2026-Q1"]);
+  });
+
+  it("fills all years from min to max inclusive", () => {
+    const rows = [
+      { orderDate: new Date("2024-06-01"), total: 1, order_id: "a" },
+      { orderDate: new Date("2026-01-01"), total: 1, order_id: "b" },
+    ];
+    const r = aggregateCustomerSalesByPeriod(rows, PERIOD_TYPES.YEAR);
+    expect(r.map((x) => x.period)).toEqual(["2024", "2025", "2026"]);
+    expect(r[1].revenue).toBe(0);
+    expect(r[1].orders).toBe(0);
+  });
+
+  it("returns empty when no valid order dates", () => {
+    expect(aggregateCustomerSalesByPeriod([{ total: 1 }], PERIOD_TYPES.MONTH)).toEqual(
+      [],
+    );
+  });
+
+  it("uses companyMin/companyMax as anchor when provided (customer has gap)", () => {
+    // Customer only has orders in 2025-03, but company spans 2025-01..2025-06
+    const customerRows = [
+      { orderDate: new Date("2025-03-10"), total: 100, order_id: "C1" },
+    ];
+    const r = aggregateCustomerSalesByPeriod(customerRows, PERIOD_TYPES.MONTH, {
+      companyMin: new Date("2025-01-01"),
+      companyMax: new Date("2025-06-30"),
+    });
+    expect(r.map((x) => x.period)).toEqual([
+      "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06",
+    ]);
+    expect(r.find((x) => x.period === "2025-03")?.revenue).toBe(100);
+    expect(r.find((x) => x.period === "2025-01")?.revenue).toBe(0);
+  });
+
+  it("falls back to customer-only range when company bounds not provided", () => {
+    const rows = [
+      { orderDate: new Date("2025-03-10"), total: 100, order_id: "A" },
+      { orderDate: new Date("2025-05-10"), total: 50, order_id: "B" },
+    ];
+    const r = aggregateCustomerSalesByPeriod(rows, PERIOD_TYPES.MONTH);
+    expect(r.map((x) => x.period)).toEqual(["2025-03", "2025-04", "2025-05"]);
   });
 });
 

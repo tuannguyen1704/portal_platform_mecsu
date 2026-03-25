@@ -80,7 +80,7 @@ function SkusBarBody({
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 const row = payload[0].payload;
-                const color = barColor(row, row._idx);
+                const color = barColor(row);
                 const val = payload[0].value;
                 return (
                   <RechartsCompactTooltipShell
@@ -108,7 +108,7 @@ function SkusBarBody({
               {chartData.map((entry, index) => (
                 <Cell
                   key={`s-${entry.dateLabel}-${index}`}
-                  fill={barColor(entry, index)}
+                  fill={barColor(entry)}
                 />
               ))}
             </Bar>
@@ -134,13 +134,12 @@ function SkusBarBody({
 
 export default function SkusOverTimeChart({
   data,
-  highlightLast = 2,
   uniqueSkusTotal,
 }) {
   const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const useYearBarColors = useMemo(
+  const hasYearFlag = useMemo(
     () =>
       !!data?.some(
         (d) => d._isCurrentYear === true || d._isCurrentYear === false,
@@ -167,16 +166,16 @@ export default function SkusOverTimeChart({
     return chartData.reduce((s, d) => s + (d.skus || 0), 0);
   }, [chartData, uniqueSkusTotal]);
 
-  const startHighlight = Math.max(0, chartData.length - highlightLast);
-
-  const barColor = (entry, index) =>
-    useYearBarColors
-      ? entry._isCurrentYear
-        ? GREEN
-        : BLUE
-      : index >= startHighlight
-        ? GREEN
-        : BLUE;
+  const barColor = useMemo(
+    () =>
+      (entry) =>
+        hasYearFlag
+          ? entry._isCurrentYear
+            ? GREEN
+            : BLUE
+          : BLUE,
+    [hasYearFlag],
+  );
 
   const title = "Số Mã Sản Phẩm theo Thời Gian";
 
