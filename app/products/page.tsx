@@ -22,8 +22,8 @@ export default function ProductsPage() {
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
 
-  // Biểu đồ dọc: "Toàn thời gian" thì full timeline, chọn kỳ cụ thể thì chỉ lấy kỳ đó
-  const verticalChartData = useMemo(() => (filterPk === 'all' ? data : filteredData), [data, filteredData, filterPk]);
+  // Biểu đồ dọc: luôn hiển thị timeline mặc định theo mode (không bó theo filterPk)
+  const verticalChartData = useMemo(() => data, [data]);
   // Bảng + donut + bar ngang: theo kỳ chọn (mặc định tháng/quý/năm mới nhất)
   const scopedData = useMemo(() => (filterPk === 'all' ? data : filteredData), [data, filteredData, filterPk]);
 
@@ -37,7 +37,9 @@ export default function ProductsPage() {
       if(r.part_number) pData[pk].skus.add(r.part_number);
     });
 
-    const lbls = Object.keys(pData).sort();
+    const allLabels = Object.keys(pData).sort();
+    const timelineWindow = mode === 'month' ? 13 : mode === 'quarter' ? 5 : 5;
+    const lbls = allLabels.slice(-timelineWindow);
     const skuData = lbls.map(pk => pData[pk].skus.size);
     const ordData = lbls.map(pk => pData[pk].ords.size);
 

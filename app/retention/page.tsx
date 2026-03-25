@@ -2,23 +2,193 @@
 import React, { useMemo, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import { useDashboardData } from "@/hooks/useDashboardData";
-import { toPeriodKey, numericShort } from "@/lib/utils";
+import {
+  numericShort,
+  cohortPeriodKey,
+  cohortPeriodOffset,
+  shiftCohortKey,
+  formatCohortRowLabel,
+  type CohortGranularity,
+} from "@/lib/utils";
 import { RotateCcw, Filter, Users, BarChart3, ShoppingCart, UserRoundCheck } from "lucide-react";
 
 type RetentionType = "NRR" | "OR" | "CR";
+
+type RetentionTimeframe = "m6" | "m12" | "quarter" | "year" | "all";
+
+const TIMEFRAME_COHORT: Record<
+  RetentionTimeframe,
+  { granularity: CohortGranularity; maxOffset: number; cohortRowLimit: number }
+> = {
+  m6: { granularity: "month", maxOffset: 5, cohortRowLimit: 6 },
+  m12: { granularity: "month", maxOffset: 11, cohortRowLimit: 12 },
+  quarter: { granularity: "quarter", maxOffset: 8, cohortRowLimit: 9 },
+  year: { granularity: "year", maxOffset: 4, cohortRowLimit: 5 },
+  all: { granularity: "month", maxOffset: 11, cohortRowLimit: 12 },
+};
+
+function quarterWindowStartMs(now: Date, quartersAgo: number): number {
+  const d = new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1);
+  d.setMonth(d.getMonth() - 3 * quartersAgo);
+  return d.getTime();
+}
+
+/**
+ * Với 6/12 tháng, N hàng cohort cuối (theo khung) chỉ chứa KH có đơn đầu đúng các tháng đó —
+ * gần như tất cả đều thỏa "KH mới" (đơn đầu ≥ minTs), nên bảng trùng Toàn bộ.
+ * Toàn bộ: hiện thêm cohort cũ hơn để có KH cũ quay lại; KH mới: giữ đúng số hàng khung.
+ */
+function effectiveCohortRowLimit(
+  timeframe: RetentionTimeframe,
+  customerScope: "all" | "new",
+  baseLimit: number
+): number {
+  // Cohort rows must follow the selected timeframe strictly.
+  // Example: 12 tháng => exactly 12 cohorts, not expanded to full history.
+  void timeframe;
+  void customerScope;
+  return baseLimit;
+}
+
+type CohortOffsetBucket = { rev: number; ordSet: Set<number>; cust: Set<string> };
+type CohortStat = { baseRev: number; baseCust: Set<string>; byOffset: Record<number, CohortOffsetBucket> };
+type CohortMatrix = {
+  labels: string[];
+  stats: Record<string, CohortStat>;
+  rowsByCohortOffset: Record<string, Record<number, any[]>>;
+  latestOrderPk: string;
+};
+
+function buildCohortMatrix({
+  data,
+  firstOrderByOrg,
+  customerScope,
+  newCustomerWindowStartTs,
+  granularity,
+  maxOffset,
+  cohortRowLimit,
+}: {
+  data: any[];
+  firstOrderByOrg: Record<string, number>;
+  customerScope: "all" | "new";
+  newCustomerWindowStartTs: number;
+  granularity: CohortGranularity;
+  maxOffset: number;
+  cohortRowLimit: number;
+}): CohortMatrix {
+  const stats: Record<string, CohortStat> = {};
+  const rowsByCohortOffset: Record<string, Record<number, any[]>> = {};
+
+  if (customerScope === "new") {
+    data.forEach((r) => {
+      const org = String(r.organization_name || "").trim();
+      const firstOrderTs = firstOrderByOrg[org];
+      if (!org || !firstOrderTs) return;
+      if (firstOrderTs < newCustomerWindowStartTs) return;
+      const orderDate = Number(r.order_date);
+      if (!Number.isFinite(orderDate) || orderDate <= 0) return;
+
+      const c = cohortPeriodKey(firstOrderTs, granularity);
+      const o = cohortPeriodKey(orderDate, granularity);
+      const offset = cohortPeriodOffset(c, o, granularity);
+      if (offset < 0 || offset > maxOffset) return;
+
+      if (!stats[c]) stats[c] = { baseRev: 0, baseCust: new Set(), byOffset: {} };
+      if (!stats[c].byOffset[offset]) stats[c].byOffset[offset] = { rev: 0, ordSet: new Set(), cust: new Set() };
+      if (!rowsByCohortOffset[c]) rowsByCohortOffset[c] = {};
+      if (!rowsByCohortOffset[c][offset]) rowsByCohortOffset[c][offset] = [];
+      rowsByCohortOffset[c][offset].push(r);
+
+      const row = stats[c].byOffset[offset];
+      const rev = Number(r.total || 0);
+      row.rev += rev;
+      if (r.order_id) row.ordSet.add(r.order_id);
+      row.cust.add(org);
+
+      if (offset === 0) {
+        stats[c].baseRev += rev;
+        stats[c].baseCust.add(org);
+      }
+    });
+  } else {
+    const baseOrgByCohort: Record<string, Set<string>> = {};
+    data.forEach((r) => {
+      const org = String(r.organization_name || "").trim();
+      const orderDate = Number(r.order_date);
+      if (!org || !Number.isFinite(orderDate) || orderDate <= 0) return;
+      const c = cohortPeriodKey(orderDate, granularity);
+      if (!baseOrgByCohort[c]) baseOrgByCohort[c] = new Set<string>();
+      baseOrgByCohort[c].add(org);
+    });
+
+    const cohortsByOrg: Record<string, string[]> = {};
+    Object.entries(baseOrgByCohort).forEach(([c, orgSet]) => {
+      if (!stats[c]) stats[c] = { baseRev: 0, baseCust: new Set(), byOffset: {} };
+      if (!rowsByCohortOffset[c]) rowsByCohortOffset[c] = {};
+      orgSet.forEach((org) => {
+        if (!cohortsByOrg[org]) cohortsByOrg[org] = [];
+        cohortsByOrg[org].push(c);
+      });
+    });
+
+    data.forEach((r) => {
+      const org = String(r.organization_name || "").trim();
+      const orderDate = Number(r.order_date);
+      if (!org || !Number.isFinite(orderDate) || orderDate <= 0) return;
+      const orderPk = cohortPeriodKey(orderDate, granularity);
+      const cohortKeys = cohortsByOrg[org];
+      if (!cohortKeys?.length) return;
+
+      cohortKeys.forEach((c) => {
+        const offset = cohortPeriodOffset(c, orderPk, granularity);
+        if (offset < 0 || offset > maxOffset) return;
+        if (!stats[c].byOffset[offset]) {
+          stats[c].byOffset[offset] = { rev: 0, ordSet: new Set(), cust: new Set() };
+        }
+        if (!rowsByCohortOffset[c][offset]) rowsByCohortOffset[c][offset] = [];
+        rowsByCohortOffset[c][offset].push(r);
+
+        const row = stats[c].byOffset[offset];
+        const rev = Number(r.total || 0);
+        row.rev += rev;
+        if (r.order_id) row.ordSet.add(r.order_id);
+        row.cust.add(org);
+
+        if (offset === 0) {
+          stats[c].baseRev += rev;
+          stats[c].baseCust.add(org);
+        }
+      });
+    });
+  }
+
+  const labels = Object.keys(stats).sort().slice(-cohortRowLimit);
+  const latestOrderPk = data.reduce((max, r) => {
+    const d = Number(r.order_date);
+    if (!Number.isFinite(d) || d <= 0) return max;
+    const pk = cohortPeriodKey(d, granularity);
+    return pk > max ? pk : max;
+  }, "");
+
+  return { labels, stats, rowsByCohortOffset, latestOrderPk };
+}
 
 function HeatmapTable({
   title,
   subtitle,
   accentClass,
-  data,
+  matrix,
   type,
+  granularity,
+  maxOffset,
 }: {
   title: string;
   subtitle: string;
   accentClass: string;
-  data: any[];
+  matrix: CohortMatrix;
   type: RetentionType;
+  granularity: CohortGranularity;
+  maxOffset: number;
 }) {
   const [drilldown, setDrilldown] = useState<{
     cohort: string;
@@ -36,85 +206,22 @@ function HeatmapTable({
   } as const;
   const Icon = iconByType[type];
 
-  const cohorts = useMemo(() => {
-    const firstByOrg: Record<string, number> = {};
-    data.forEach((r) => {
-      const org = String(r.organization_name || "").trim();
-      if (!org) return;
-      const first = Number(r.FirstOrderDate || r.order_date);
-      if (!Number.isFinite(first) || first <= 0) return;
-      if (!firstByOrg[org] || first < firstByOrg[org]) firstByOrg[org] = first;
-    });
-
-    const monthKey = (t: number) => {
-      const d = new Date(t);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    };
-
-    const stats: Record<
-      string,
-      {
-        baseRev: number;
-        baseCust: Set<string>;
-        byOffset: Record<number, { rev: number; ordSet: Set<number>; cust: Set<string> }>;
-      }
-    > = {};
-    const rowsByCohortOffset: Record<string, Record<number, any[]>> = {};
-
-    data.forEach((r) => {
-      const org = String(r.organization_name || "").trim();
-      if (!org || !firstByOrg[org]) return;
-      const orderDate = Number(r.order_date);
-      if (!Number.isFinite(orderDate) || orderDate <= 0) return;
-
-      const c = monthKey(firstByOrg[org]);
-      const o = monthKey(orderDate);
-      const [cY, cM] = c.split("-").map(Number);
-      const [oY, oM] = o.split("-").map(Number);
-      const offset = (oY - cY) * 12 + (oM - cM);
-      if (offset < 0 || offset > 11) return;
-
-      if (!stats[c]) {
-        stats[c] = { baseRev: 0, baseCust: new Set(), byOffset: {} };
-      }
-      if (!stats[c].byOffset[offset]) {
-        stats[c].byOffset[offset] = { rev: 0, ordSet: new Set(), cust: new Set() };
-      }
-      if (!rowsByCohortOffset[c]) rowsByCohortOffset[c] = {};
-      if (!rowsByCohortOffset[c][offset]) rowsByCohortOffset[c][offset] = [];
-      rowsByCohortOffset[c][offset].push(r);
-
-      const row = stats[c].byOffset[offset];
-      const rev = Number(r.total || 0);
-      row.rev += rev;
-      if (r.order_id) row.ordSet.add(r.order_id);
-      row.cust.add(org);
-
-      if (offset === 0) {
-        stats[c].baseRev += rev;
-        stats[c].baseCust.add(org);
+  const cohorts = matrix;
+  const avg = useMemo(() => {
+    const values: number[] = [];
+    cohorts.labels.forEach((c) => {
+      const s = cohorts.stats[c];
+      for (let i = 1; i <= maxOffset; i++) {
+        const t = s.byOffset[i];
+        if (!t) continue;
+        if (type === "NRR" && s.baseRev > 0) values.push((t.rev / s.baseRev) * 100);
+        if (type === "OR" && s.baseCust.size > 0) values.push((t.cust.size / s.baseCust.size) * 100);
+        if (type === "CR" && s.baseCust.size > 0) values.push((t.cust.size / s.baseCust.size) * 100);
       }
     });
-
-    const labels = Object.keys(stats).sort().slice(-12);
-    const avg = (() => {
-      const values: number[] = [];
-      labels.forEach((c) => {
-        const s = stats[c];
-        for (let i = 1; i <= 11; i++) {
-          const t = s.byOffset[i];
-          if (!t) continue;
-          if (type === "NRR" && s.baseRev > 0) values.push((t.rev / s.baseRev) * 100);
-          if (type === "OR" && s.baseCust.size > 0) values.push((t.cust.size / s.baseCust.size) * 100);
-          if (type === "CR" && s.baseCust.size > 0) values.push((t.cust.size / s.baseCust.size) * 100);
-        }
-      });
-      if (values.length === 0) return 0;
-      return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
-    })();
-
-    return { labels, stats, avg, rowsByCohortOffset };
-  }, [data, type]);
+    if (values.length === 0) return 0;
+    return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+  }, [cohorts, maxOffset, type]);
 
   const openDrilldown = (cohortKey: string, offset: number, pct: number) => {
     const s = cohorts.stats[cohortKey];
@@ -205,49 +312,81 @@ function HeatmapTable({
     URL.revokeObjectURL(url);
   };
 
-  const monthLabel = (key: string) => {
-    const [y, m] = key.split("-").map(Number);
-    if (!y || !m) return key;
-    return `Tháng ${m}/${y}`;
+  const periodColCount = maxOffset + 1;
+  const cellColor = (pct: number, offset: number) => {
+    if (offset === 0) {
+      return type === "NRR"
+        ? "bg-amber-200 text-amber-900 border border-amber-300"
+        : "bg-blue-900 text-white border border-blue-900";
+    }
+    if (pct <= 0) return "bg-slate-50 text-slate-300 border border-slate-100";
+
+    if (type === "NRR") {
+      if (pct >= 300) return "bg-emerald-800 text-white border border-emerald-800";
+      if (pct >= 200) return "bg-emerald-700 text-white border border-emerald-700";
+      if (pct >= 140) return "bg-emerald-600 text-white border border-emerald-600";
+      if (pct >= 100) return "bg-emerald-500 text-white border border-emerald-500";
+      if (pct >= 80) return "bg-lime-300 text-lime-900 border border-lime-300";
+      if (pct >= 50) return "bg-orange-300 text-orange-900 border border-orange-300";
+      return "bg-orange-400 text-orange-900 border border-orange-400";
+    }
+
+    if (pct >= 120) return "bg-blue-900 text-white border border-blue-900";
+    if (pct >= 100) return "bg-blue-800 text-white border border-blue-800";
+    if (pct >= 80) return "bg-blue-700 text-white border border-blue-700";
+    if (pct >= 60) return "bg-blue-600 text-white border border-blue-600";
+    if (pct >= 40) return "bg-cyan-500 text-white border border-cyan-500";
+    if (pct >= 20) return "bg-cyan-300 text-cyan-900 border border-cyan-300";
+    return "bg-slate-200 text-slate-700 border border-slate-200";
   };
 
   return (
     <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
-      <div className={`px-4 py-3 border-b border-slate-100 ${accentClass}`}>
-        <div className="font-bold text-sm flex items-center gap-2">
+      <div className={`px-4 py-2.5 border-b border-slate-100 ${accentClass}`}>
+        <div className="font-bold text-[12px] flex items-center gap-2 tracking-tight">
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-white/70 border border-white/80">
             <Icon className="w-3.5 h-3.5" />
           </span>
-          {title} ~ AVG: {cohorts.avg}%
+          {title} ~ AVG: {avg}%
         </div>
-        <div className="text-xs opacity-80">{subtitle}</div>
+        <div className="text-[10px] opacity-80">{subtitle}</div>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs min-w-[980px]">
-          <thead className="bg-slate-50 text-slate-500">
+        <table className="w-full text-xs min-w-[min(100%,760px)]" style={{ minWidth: `${320 + (maxOffset + 1) * 64}px` }}>
+          <thead className="bg-slate-50/90 text-slate-500">
             <tr>
-              <th className="px-3 py-2 text-left">Cohort</th>
-              <th className="px-3 py-2 text-right">{type === "NRR" ? "DT (T0)" : "KH (T0)"}</th>
-              {Array.from({ length: 12 }).map((_, i) => (
-                <th key={i} className="px-2 py-2 text-center">T+{i}</th>
+              <th className="px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wide">Cohort</th>
+              <th className="px-3 py-2 text-right text-[10px] font-bold uppercase tracking-wide">
+                {type === "NRR" ? "DT (T0)" : type === "OR" ? "Đơn (T0)" : "KH (T0)"}
+              </th>
+              {Array.from({ length: periodColCount }).map((_, i) => (
+                <th key={i} className="px-2 py-2 text-center text-[10px] font-bold uppercase tracking-wide min-w-[62px]">T+{i}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100/80">
             {cohorts.labels.map((c) => {
               const s = cohorts.stats[c];
-              const [y, m] = c.split("-").map(Number);
+              const t0Ord = s.byOffset[0]?.ordSet?.size ?? 0;
               const baseLabel =
                 type === "NRR"
                   ? numericShort(s.baseRev)
                   : type === "OR"
-                  ? `${s.baseCust.size} KH`
+                  ? `${t0Ord} đơn`
                   : `${s.baseCust.size} KH`;
               return (
                 <tr key={c}>
-                  <td className="px-3 py-2 font-medium text-slate-700">Th{m}/{y}</td>
-                  <td className="px-3 py-2 text-right text-slate-500">{baseLabel}</td>
-                  {Array.from({ length: 12 }).map((_, i) => {
+                  <td className="px-3 py-1.5 font-medium text-slate-700">{formatCohortRowLabel(c, granularity)}</td>
+                  <td className="px-3 py-1.5 text-right text-slate-500">{baseLabel}</td>
+                  {Array.from({ length: periodColCount }).map((_, i) => {
+                    const maxVisibleOffset = Math.max(
+                      0,
+                      Math.min(maxOffset, cohortPeriodOffset(c, cohorts.latestOrderPk || c, granularity))
+                    );
+                    if (i > maxVisibleOffset) {
+                      return <td key={i} className="px-1 py-1 text-center min-w-[62px]" />;
+                    }
+
                     let pct = 0;
                     const t = s.byOffset[i];
                     if (t) {
@@ -257,19 +396,21 @@ function HeatmapTable({
                     }
                     if (i === 0 && (type === "NRR" || type === "OR")) pct = 100;
 
-                    let bg = "bg-gray-50 text-gray-400";
-                    if (pct >= 100) bg = "bg-blue-900 text-white";
-                    else if (pct >= 80) bg = "bg-blue-700 text-white";
-                    else if (pct >= 60) bg = "bg-blue-500 text-white";
-                    else if (pct >= 40) bg = "bg-cyan-400 text-white";
-                    else if (pct > 0) bg = "bg-lime-200 text-slate-700";
-
+                    const isTailCell = pct > 0;
                     return (
-                      <td key={i} className="px-1 py-1.5 text-center">
+                      <td key={i} className="px-1 py-1 text-center min-w-[62px]">
                         <button
                           type="button"
                           onClick={() => openDrilldown(c, i, pct)}
-                          className={`rounded-md py-1 font-semibold w-full transition hover:brightness-95 ${bg} ${i > 0 ? "cursor-pointer" : "cursor-default"}`}
+                          className={`h-6 leading-6 font-semibold text-[11px] px-1.5 w-full whitespace-nowrap transition hover:brightness-95 ${cellColor(pct, i)} ${i > 0 ? "cursor-pointer" : "cursor-default"} ${isTailCell ? "rounded-l-[6px] rounded-r-[2px]" : "rounded-[6px]"}`}
+                          style={
+                            isTailCell
+                              ? {
+                                  clipPath:
+                                    "polygon(0 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 0 100%)",
+                                }
+                              : undefined
+                          }
                         >
                           {pct}%
                         </button>
@@ -291,7 +432,8 @@ function HeatmapTable({
                 <div>
                   <p className="font-bold">{title} - T+{drilldown.offset}</p>
                   <p className="text-xs text-white/90">
-                    {monthLabel(drilldown.cohort)} - {monthLabel(`${Number(drilldown.cohort.split("-")[0]) + Math.floor((Number(drilldown.cohort.split("-")[1]) - 1 + drilldown.offset) / 12)}-${String(((Number(drilldown.cohort.split("-")[1]) - 1 + drilldown.offset) % 12) + 1).padStart(2, "0")}`)}
+                    {formatCohortRowLabel(drilldown.cohort, granularity)} →{" "}
+                    {formatCohortRowLabel(shiftCohortKey(drilldown.cohort, drilldown.offset, granularity), granularity)}
                   </p>
                 </div>
                 <button onClick={() => setDrilldown(null)} className="px-2 py-1 rounded-md bg-white/15 hover:bg-white/25 text-sm">✕</button>
@@ -300,7 +442,7 @@ function HeatmapTable({
 
             <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="rounded-xl border border-slate-200 bg-blue-50 px-4 py-3">
-                <p className="text-xs text-slate-500">T0 ({monthLabel(drilldown.cohort).replace("Tháng ", "")})</p>
+                <p className="text-xs text-slate-500">T0 ({formatCohortRowLabel(drilldown.cohort, granularity)})</p>
                 <p className="text-lg font-bold text-slate-800">{type === "NRR" ? numericShort(drilldown.baseTotal) : numericShort(drilldown.baseTotal)}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-emerald-50 px-4 py-3">
@@ -380,49 +522,89 @@ function HeatmapTable({
 export default function RetentionPage() {
   const { data, loading, error, retry } = useDashboardData();
   const [customerScope, setCustomerScope] = useState<"all" | "new">("all");
-  const [windowSize, setWindowSize] = useState<"12" | "6" | "all">("12");
+  const [timeframe, setTimeframe] = useState<RetentionTimeframe>("m12");
 
-  const scopedData = useMemo(() => {
+  const cohortCfg = TIMEFRAME_COHORT[timeframe];
+  const cohortRowLimitForScope = useMemo(
+    () => effectiveCohortRowLimit(timeframe, customerScope, cohortCfg.cohortRowLimit),
+    [timeframe, customerScope, cohortCfg.cohortRowLimit]
+  );
+  const timeWindowConfig = useMemo(() => {
+    const now = new Date();
     let minTs = 0;
-    if (windowSize !== "all") {
-      const maxMonths = windowSize === "6" ? 6 : 12;
-      const now = new Date();
+    let filterOrdersByWindow = false;
+    let newCustomerWindowStartTs = 0;
+
+    if (timeframe === "m6" || timeframe === "m12") {
+      const n = timeframe === "m6" ? 6 : 12;
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
       const minDate = new Date(monthStart);
-      minDate.setMonth(minDate.getMonth() - (maxMonths - 1));
+      minDate.setMonth(minDate.getMonth() - (n - 1));
       minTs = minDate.getTime();
+      newCustomerWindowStartTs = minTs;
+      filterOrdersByWindow = true;
+    } else if (timeframe === "quarter") {
+      newCustomerWindowStartTs = quarterWindowStartMs(now, 8);
+    } else if (timeframe === "year") {
+      newCustomerWindowStartTs = new Date(now.getFullYear() - 4, 0, 1).getTime();
+    } else {
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const d = new Date(monthStart);
+      d.setMonth(d.getMonth() - 11);
+      newCustomerWindowStartTs = d.getTime();
     }
-    const minTsForNew =
-      windowSize === "all"
-        ? (() => {
-            const now = new Date();
-            const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-            const d = new Date(monthStart);
-            d.setMonth(d.getMonth() - 11); // mặc định "KH mới" trong 12 tháng gần nhất
-            return d.getTime();
-          })()
-        : minTs;
+    return { minTs, filterOrdersByWindow, newCustomerWindowStartTs };
+  }, [timeframe]);
+  const firstOrderByOrg = useMemo(() => {
+    const map: Record<string, number> = {};
+    data.forEach((r) => {
+      const org = String(r.organization_name || "").trim();
+      if (!org) return;
+      const first = Number(r.FirstOrderDate ?? r.order_date);
+      if (!Number.isFinite(first) || first <= 0) return;
+      if (!map[org] || first < map[org]) map[org] = first;
+    });
+    return map;
+  }, [data]);
 
-    // "KH mới": chọn theo cohort tháng đầu mua (FirstOrderDate nằm trong window),
-    // nhưng vẫn giữ toàn bộ dòng giao dịch của các KH đó để tính T+n đúng.
+  const scopedData = useMemo(() => {
     let rows = data;
     if (customerScope === "new") {
       const newCustomerSet = new Set<string>();
-      data.forEach((r) => {
-        const org = String(r.organization_name || "").trim();
-        const first = Number(r.FirstOrderDate);
-        if (!org || !Number.isFinite(first) || first <= 0) return;
-        if (first >= minTsForNew) newCustomerSet.add(org);
+      Object.entries(firstOrderByOrg).forEach(([org, first]) => {
+        if (first >= timeWindowConfig.newCustomerWindowStartTs) newCustomerSet.add(org);
       });
       rows = rows.filter((r) => newCustomerSet.has(String(r.organization_name || "").trim()));
+      // KH mới: chỉ giữ đơn trong cửa sổ tháng (6/12) để cohort khớp khung đang chọn
+      if (timeWindowConfig.filterOrdersByWindow) {
+        rows = rows.filter((r) => Number(r.order_date) >= timeWindowConfig.minTs);
+      }
     }
-
-    if (windowSize !== "all") {
-      rows = rows.filter((r) => Number(r.order_date) >= minTs);
-    }
+    // Toàn bộ + 6/12 tháng: không lọc đơn theo minTs — giữ toàn bộ lịch sử để phân biệt rõ với "KH mới".
 
     return rows;
-  }, [data, customerScope, windowSize]);
+  }, [data, customerScope, firstOrderByOrg, timeWindowConfig]);
+  const cohortMatrix = useMemo(
+    () =>
+      buildCohortMatrix({
+        data: scopedData,
+        firstOrderByOrg,
+        customerScope,
+        newCustomerWindowStartTs: timeWindowConfig.newCustomerWindowStartTs,
+        granularity: cohortCfg.granularity,
+        maxOffset: cohortCfg.maxOffset,
+        cohortRowLimit: cohortRowLimitForScope,
+      }),
+    [
+      scopedData,
+      firstOrderByOrg,
+      customerScope,
+      timeWindowConfig.newCustomerWindowStartTs,
+      cohortCfg.granularity,
+      cohortCfg.maxOffset,
+      cohortRowLimitForScope,
+    ]
+  );
 
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-[#f1f5f9] text-slate-500 font-medium">Đang tải retention...</div>;
   if (error) {
@@ -493,11 +675,33 @@ export default function RetentionPage() {
                   </button>
                 </div>
               </div>
-              <select value={windowSize} onChange={(e) => setWindowSize(e.target.value as any)} className="text-xs border rounded-md px-2 py-1 bg-white">
-                <option value="12">12 tháng</option>
-                <option value="6">6 tháng</option>
-                <option value="all">Tất cả</option>
-              </select>
+              <div className="flex flex-col items-end gap-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Khung thời gian</span>
+                <div className="flex flex-wrap justify-end gap-1">
+                  {(
+                    [
+                      { id: "m12" as const, label: "12 tháng" },
+                      { id: "m6" as const, label: "6 tháng" },
+                      { id: "quarter" as const, label: "Theo quý" },
+                      { id: "year" as const, label: "Theo năm" },
+                      { id: "all" as const, label: "Tất cả" },
+                    ] as const
+                  ).map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setTimeframe(id)}
+                      className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                        timeframe === id
+                          ? "bg-emerald-500 text-white shadow-sm"
+                          : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -507,34 +711,42 @@ export default function RetentionPage() {
                 <Users className="w-3.5 h-3.5" /> Phạm vi
               </div>
               <div className="space-y-1">
-                <div className="w-full text-left px-3 py-2 rounded-md text-sm flex items-center justify-between bg-blue-600 text-white">
-                  <span className="inline-flex items-center gap-1.5">Tổng Hợp</span>
-                  <span className="text-xs text-blue-100">{scopedData.length}</span>
+                <div className="w-full text-left px-3 py-2 rounded-md text-sm bg-blue-600 text-white">
+                  <span className="inline-flex items-center gap-1.5 font-semibold">Tổng Hợp</span>
                 </div>
               </div>
             </aside>
 
             <section className="space-y-4">
               <HeatmapTable
+                key={`nrr-${timeframe}-${customerScope}`}
                 title="NET REVENUE RETENTION (NRR)"
                 subtitle="% Doanh thu so với T0"
                 accentClass="bg-emerald-50 text-emerald-700"
-                data={scopedData}
+                matrix={cohortMatrix}
                 type="NRR"
+                granularity={cohortCfg.granularity}
+                maxOffset={cohortCfg.maxOffset}
               />
               <HeatmapTable
+                key={`or-${timeframe}-${customerScope}`}
                 title="ORDER RETENTION (OR)"
                 subtitle="% KH có đơn so với T0"
                 accentClass="bg-blue-50 text-blue-700"
-                data={scopedData}
+                matrix={cohortMatrix}
                 type="OR"
+                granularity={cohortCfg.granularity}
+                maxOffset={cohortCfg.maxOffset}
               />
               <HeatmapTable
+                key={`cr-${timeframe}-${customerScope}`}
                 title="CUSTOMER RETENTION (CR)"
                 subtitle="% KH quay lại"
                 accentClass="bg-violet-50 text-violet-700"
-                data={scopedData}
+                matrix={cohortMatrix}
                 type="CR"
+                granularity={cohortCfg.granularity}
+                maxOffset={cohortCfg.maxOffset}
               />
             </section>
           </div>

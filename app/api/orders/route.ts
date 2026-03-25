@@ -48,9 +48,10 @@ export async function GET() {
     }
 
     let combined: any[] = [];
+    const selectedFiles = outputFiles.filter((name) => name.toLowerCase() === 'output.json');
 
-    // Read every output*.json file found in backend/data
-    for (const filename of outputFiles) {
+    // Only read the canonical output.json file
+    for (const filename of selectedFiles) {
       const filePath = path.join(dataDir, filename);
       try {
         const fileContent = await fs.readFile(filePath, 'utf-8');

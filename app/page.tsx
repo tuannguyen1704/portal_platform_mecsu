@@ -8,7 +8,7 @@ import CustomerDetailModal from '@/components/CustomerDetailModal';
 import { LayoutDashboard } from 'lucide-react';
 import { Chart, Doughnut, Bar } from 'react-chartjs-2';
 import { commonOptions, palette, chartTheme } from '@/components/Charts';
-import { numericShort, toPeriodKey, formatPeriodLabel, isDisplayCustomerName } from '@/lib/utils';
+import { numericShort, toPeriodKey, formatPeriodLabel, isDisplayCustomerName, isNewCustomerOverviewRow } from '@/lib/utils';
 
 function formatRevenueCompact(value: number): string {
   const abs = Math.abs(value);
@@ -32,30 +32,26 @@ export default function Dashboard() {
   const custTypedData = useMemo(() => {
     const baseData = filterPk === 'all' ? data : filteredData;
     if (customerType === 'all') return baseData;
-    return baseData.filter(row => {
-      const org = row.organization_name;
-      const firstDate = row.FirstOrderDate;
-      if (!org || !firstDate) return false;
-      return toPeriodKey(firstDate, mode) === toPeriodKey(Number(row.order_date), mode);
-    });
+    return baseData.filter((row) => isNewCustomerOverviewRow(row, mode, filterPk));
   }, [data, filteredData, customerType, filterPk, mode]);
 
-  // chartBaseData: "Toàn thời gian" thì full timeline, chọn kỳ cụ thể thì chỉ lấy kỳ đó
+  // chartBaseData: dùng cho donut / top list, vẫn theo kỳ đang chọn
   const chartBaseData = useMemo(() => {
     const baseData = filterPk === 'all' ? data : filteredData;
     if (customerType === 'all') return baseData;
-    return baseData.filter(row => {
-      const org = row.organization_name;
-      const firstDate = row.FirstOrderDate;
-      if (!org || !firstDate) return false;
-      return toPeriodKey(firstDate, mode) === toPeriodKey(Number(row.order_date), mode);
-    });
+    return baseData.filter((row) => isNewCustomerOverviewRow(row, mode, filterPk));
   }, [data, filteredData, filterPk, customerType, mode]);
 
-  // grouped: dùng cho biểu đồ — toàn thời gian
+  // Dữ liệu timeline cho biểu đồ cột: luôn dựa trên toàn bộ timeline (không bó vào filterPk)
+  const chartTimelineData = useMemo(() => {
+    if (customerType === 'all') return data;
+    return data.filter((row) => isNewCustomerOverviewRow(row, mode, 'all'));
+  }, [data, customerType, mode]);
+
+  // grouped: dùng cho biểu đồ theo timeline mặc định
   const grouped = useMemo(() => {
     const map: Record<string, {rev:number, ords:Set<number>, custs:Set<string>, skus:Set<string>}> = {};
-    chartBaseData.forEach(r => {
+    chartTimelineData.forEach(r => {
       const pk = toPeriodKey(Number(r.order_date), mode);
       if(!map[pk]) map[pk] = {rev:0, ords:new Set(), custs:new Set(), skus:new Set()};
       map[pk].rev += (Number(r.total)||0);
@@ -71,18 +67,14 @@ export default function Dashboard() {
       customers: labels.map(l => map[l].custs.size),
       skus: labels.map(l => map[l].skus.size),
     };
-  }, [chartBaseData, mode]);
+  }, [chartTimelineData, mode]);
 
   // Build full timeline (not sliced by filterPk) for YoY/MoM/QoQ KPI comparison
   const groupedForKpi = useMemo(() => {
-    const sourceData = customerType === 'all'
-      ? data
-      : data.filter((row) => {
-          const org = row.organization_name;
-          const firstDate = row.FirstOrderDate;
-          if (!org || !firstDate) return false;
-          return toPeriodKey(firstDate, mode) === toPeriodKey(Number(row.order_date), mode);
-        });
+    const sourceData =
+      customerType === 'all'
+        ? data
+        : data.filter((row) => isNewCustomerOverviewRow(row, mode, 'all'));
 
     const map: Record<string, { rev: number; ords: Set<number>; custs: Set<string>; skus: Set<string> }> = {};
     sourceData.forEach((r) => {
@@ -191,9 +183,10 @@ export default function Dashboard() {
   /** Màu cột thống nhất cho mọi biểu đồ cột trên Tổng quan */
   const barColumnColor = '#6366f1';
   const barColumnHover = '#4f46e5';
-  const mixedLabels = grouped.labels.slice(-14);
-  const mixedRevenue = grouped.revenue.slice(-14);
-  const mixedCustomers = grouped.customers.slice(-14);
+  const timelineWindow = mode === 'month' ? 13 : mode === 'quarter' ? 5 : 5;
+  const mixedLabels = grouped.labels.slice(-timelineWindow);
+  const mixedRevenue = grouped.revenue.slice(-timelineWindow);
+  const mixedCustomers = grouped.customers.slice(-timelineWindow);
   /** Đường Khách hàng — màu khác cột để dễ đọc */
   const custLineStroke = '#0d9488';
   const custLineFillTop = 'rgba(13, 148, 136, 0.22)';
@@ -257,18 +250,18 @@ export default function Dashboard() {
   };
 
   const custChartData = {
-    labels: grouped.labels.slice(-14),
-    datasets: [{ label: 'Khách hàng', data: grouped.customers.slice(-14), ...sharedBarStyle }]
+    labels: mixedLabels,
+    datasets: [{ label: 'Khách hàng', data: mixedCustomers, ...sharedBarStyle }]
   };
 
   const orderChartData = {
-    labels: grouped.labels.slice(-14),
-    datasets: [{ label: 'Số đơn hàng', data: grouped.orders.slice(-14), ...sharedBarStyle }]
+    labels: mixedLabels,
+    datasets: [{ label: 'Số đơn hàng', data: grouped.orders.slice(-timelineWindow), ...sharedBarStyle }]
   };
 
   const skuChartData = {
-    labels: grouped.labels.slice(-14),
-    datasets: [{ label: 'Số mã sản phẩm', data: grouped.skus.slice(-14), ...sharedBarStyle }]
+    labels: mixedLabels,
+    datasets: [{ label: 'Số mã sản phẩm', data: grouped.skus.slice(-timelineWindow), ...sharedBarStyle }]
   };
   
   const lineDoughnutData = {
