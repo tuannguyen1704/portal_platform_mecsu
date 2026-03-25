@@ -259,33 +259,60 @@ export function DataProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ─── Context value ─────────────────────────────────────────────────────────
+  // Stable callbacks — moved to top level (hooks cannot be inside useMemo)
+  const getFilteredData = useCallback(() => filteredData, [filteredData]);
+  const getFilteredDataIgnoringLine = useCallback(
+    () => filteredDataIgnoringLine,
+    [filteredDataIgnoringLine],
+  );
 
-  const value = {
-    // Raw state
-    ...state,
+  // ─── Context value — memoized so consumers don't re-render on every state change ─
 
-    // Data
-    loadAllData,
-    reloadData,
-    getFilteredData: () => filteredData,
-    getFilteredDataIgnoringLine: () => filteredDataIgnoringLine,
-    filteredData,
-    combinedData: state.combinedData,
+  const value = useMemo(
+    () => ({
+      // Raw state
+      ...state,
 
-    // Filters
-    updateFilter,
-    availableYears,
-    availablePeriods,
-    allAvailablePeriods,
-    availableLines,
-    availableSalePersons,
+      // Data
+      loadAllData,
+      reloadData,
+      getFilteredData,
+      getFilteredDataIgnoringLine,
+      filteredData,
+      combinedData: state.combinedData,
 
-    // Index access — indexBuildId is the reactive trigger; components
-    // that need the manager should use indexBuildId as a useMemo dep.
-    indexManager: indexManagerRef.current,
-    indexBuildId,
-  };
+      // Filters
+      updateFilter,
+      availableYears,
+      availablePeriods,
+      allAvailablePeriods,
+      availableLines,
+      availableSalePersons,
+
+      // Index access.
+      // indexManagerRef.current is a stable object reference; it mutates internally
+      // on rebuild but the ref itself never changes.
+      // Components MUST use indexBuildId in their useMemo/useCallback deps to react
+      // to index rebuilds — never indexManager by itself.
+      indexManager: indexManagerRef.current,
+      indexBuildId,
+    }),
+    // Rebuild value only when these change — NOT on every unrelated state update.
+    [
+      state,
+      loadAllData,
+      reloadData,
+      filteredData,
+      filteredDataIgnoringLine,
+      updateFilter,
+      availableYears,
+      availablePeriods,
+      allAvailablePeriods,
+      availableLines,
+      availableSalePersons,
+      indexBuildId,
+    ],
+  );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

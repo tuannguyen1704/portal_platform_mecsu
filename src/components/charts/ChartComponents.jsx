@@ -2,6 +2,7 @@
  * Base Chart Component using Recharts
  */
 
+import { useMemo } from "react";
 import {
   Bar,
   Line,
@@ -137,6 +138,12 @@ export function CombinedChart({
   const allHiddenBars = new Set(hiddenBars);
   const allHiddenLines = new Set(hiddenLines);
 
+  // Stable boolean — no need to recompute on unrelated data changes.
+  const hasBarFill = useMemo(
+    () => data.some((d) => d._barFill),
+    [data],
+  );
+
   if (!data || data.length === 0) {
     return (
       <div className="flex items-center justify-center h-full text-slate-600">
@@ -219,7 +226,7 @@ export function CombinedChart({
             animationDuration={800}
             animationEasing="ease-out"
           >
-            {data.some((d) => d._barFill) &&
+            {hasBarFill &&
               data.map((entry, i) => (
                 <Cell
                   key={`bar-cell-${bar.dataKey}-${i}`}

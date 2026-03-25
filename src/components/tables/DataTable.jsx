@@ -11,6 +11,126 @@ import {
   truncateText,
 } from "../../utils/formatters";
 
+// ── Pure cell formatter — defined outside component to avoid recreation ─────────
+
+function formatCell(value, column, row, onCustomerClick) {
+  if (value === null || value === undefined) return "-";
+
+  if (column.key === "brand_name" && !value) return "";
+
+  if (column.key === "customerName" && onCustomerClick) {
+    const text = column.maxLength
+      ? truncateText(String(value), column.maxLength)
+      : String(value);
+    return (
+      <button
+        type="button"
+        className="w-full text-left text-slate-900 font-medium tracking-tight leading-snug hover:underline cursor-pointer"
+        onClick={(e) => {
+          e.stopPropagation();
+          onCustomerClick(row);
+        }}
+      >
+        {text}
+      </button>
+    );
+  }
+
+  if (column.key === "salePerson") {
+    return (
+      <span className="text-slate-900 font-medium tracking-tight">
+        {column.maxLength
+          ? truncateText(String(value), column.maxLength)
+          : String(value)}
+      </span>
+    );
+  }
+
+  if (column.key === "customerName") {
+    return (
+      <span className="text-slate-900 font-medium tracking-tight leading-snug">
+        {column.maxLength
+          ? truncateText(String(value), column.maxLength)
+          : String(value)}
+      </span>
+    );
+  }
+
+  if (column.format === "ordersGreen") {
+    return (
+      <span className="font-medium text-slate-500 tabular-nums">
+        {formatNumber(value)}
+      </span>
+    );
+  }
+  if (column.format === "ordersPrimaryGreen") {
+    return (
+      <span className="font-semibold text-emerald-600 tabular-nums">
+        {formatNumber(value)}
+      </span>
+    );
+  }
+  if (column.format === "khGreen") {
+    return (
+      <span className="font-medium text-slate-500 tabular-nums">
+        {formatNumber(value)}
+      </span>
+    );
+  }
+  if (column.format === "revenueKpi") {
+    return (
+      <span className="font-semibold text-blue-600 tabular-nums">
+        {formatRevenueKpi(value)}
+      </span>
+    );
+  }
+  if (column.format === "revenueKpiMuted") {
+    return (
+      <span className="font-semibold text-slate-500 tabular-nums">
+        {formatRevenueKpi(value)}
+      </span>
+    );
+  }
+  if (column.format === "revenueKpiDark") {
+    return (
+      <span className="font-medium text-slate-900 tabular-nums">
+        {formatRevenueKpi(value)}
+      </span>
+    );
+  }
+  if (column.format === "khOrange") {
+    return (
+      <span className="font-semibold tabular-nums text-orange-600">
+        {formatNumber(value)}
+      </span>
+    );
+  }
+  if (column.format === "ordersMuted" || column.format === "revenueKpiThinMuted") {
+    return (
+      <span className="font-normal text-slate-500/80 tabular-nums">
+        {column.format === "ordersMuted"
+          ? formatNumber(value)
+          : formatRevenueKpi(value)}
+      </span>
+    );
+  }
+  if (column.format === "currency") return formatCurrency(value);
+  if (column.format === "compact") return formatCompact(value);
+  if (column.format === "number") {
+    return (
+      <span className="text-slate-900 tabular-nums font-normal">
+        {value.toLocaleString("vi-VN")}
+      </span>
+    );
+  }
+
+  if (column.maxLength) {
+    return truncateText(String(value), column.maxLength);
+  }
+
+  return value;
+}
+
 export default function DataTable({
   data = [],
   columns = [],
@@ -68,159 +188,6 @@ export default function DataTable({
       key,
       direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc",
     }));
-  };
-
-  // Format cell value
-  const formatValue = (value, column, row) => {
-    if (value === null || value === undefined) return "-";
-
-    /** brand_name trống thì không hiển thị gì */
-    if (column.key === "brand_name" && !value) {
-      return "";
-    }
-
-    /** Tên khách hàng — có thể click mở popup */
-    if (column.key === "customerName" && onCustomerClick) {
-      const text = column.maxLength
-        ? truncateText(String(value), column.maxLength)
-        : String(value);
-      return (
-        <button
-          type="button"
-          className="w-full text-left text-slate-900 font-medium tracking-tight leading-snug hover:underline cursor-pointer"
-          onClick={(e) => {
-            e.stopPropagation();
-            onCustomerClick(row);
-          }}
-        >
-          {text}
-        </button>
-      );
-    }
-
-    /** Tên / email Sale Person — xanh đậm, font-medium (mockup) */
-    if (column.key === "salePerson") {
-      return (
-        <span className="text-slate-900 font-medium tracking-tight">
-          {column.maxLength
-            ? truncateText(String(value), column.maxLength)
-            : String(value)}
-        </span>
-      );
-    }
-
-    /** Tên khách hàng (Top 20 KH) — giống salePerson: xanh đậm, font-medium */
-    if (column.key === "customerName") {
-      return (
-        <span className="text-slate-900 font-medium tracking-tight leading-snug">
-          {column.maxLength
-            ? truncateText(String(value), column.maxLength)
-            : String(value)}
-        </span>
-      );
-    }
-
-    /** Cột Đơn hàng (bảng Doanh Thu): xám */
-    if (column.format === "ordersGreen") {
-      return (
-        <span className="font-medium text-slate-500 tabular-nums">
-          {formatNumber(value)}
-        </span>
-      );
-    }
-
-    /** Cột Đơn hàng (bảng Số Đơn): xanh lá */
-    if (column.format === "ordersPrimaryGreen") {
-      return (
-        <span className="font-semibold text-emerald-600 tabular-nums">
-          {formatNumber(value)}
-        </span>
-      );
-    }
-
-    /** Cột KH (bảng Doanh Thu): xám */
-    if (column.format === "khGreen") {
-      return (
-        <span className="font-medium text-slate-500 tabular-nums">
-          {formatNumber(value)}
-        </span>
-      );
-    }
-
-    /** Doanh thu Tr/Tỷ — xanh dương (bảng Sale Person - Doanh Thu) */
-    if (column.format === "revenueKpi") {
-      return (
-        <span className="font-semibold text-blue-600 tabular-nums">
-          {formatRevenueKpi(value)}
-        </span>
-      );
-    }
-
-    /** Doanh thu Tr/Tỷ — cùng màu số thường (bảng Sale Person - Số Khách Hàng) */
-    if (column.format === "revenueKpiMuted") {
-      return (
-        <span className="font-semibold text-slate-500 tabular-nums">
-          {formatRevenueKpi(value)}
-        </span>
-      );
-    }
-
-    /** Doanh thu Tr/Tỷ — chữ đậm (bảng Top 20 KH - Số Đơn, cột phụ) */
-    if (column.format === "revenueKpiDark") {
-      return (
-        <span className="font-medium text-slate-900 tabular-nums">
-          {formatRevenueKpi(value)}
-        </span>
-      );
-    }
-
-    /** Cột KH (bảng Sale Person - Số Khách Hàng): cam đậm */
-    if (column.format === "khOrange") {
-      return (
-        <span className="font-semibold tabular-nums text-orange-600">
-          {formatNumber(value)}
-        </span>
-      );
-    }
-
-    /** Đơn hàng phụ (Top 20 KH - Doanh Thu): mỏng, xám nhạt */
-    if (column.format === "ordersMuted") {
-      return (
-        <span className="font-normal text-slate-500/80 tabular-nums">
-          {formatNumber(value)}
-        </span>
-      );
-    }
-
-    if (column.format === "revenueKpiThinMuted") {
-      return (
-        <span className="font-normal text-slate-500/80 tabular-nums">
-          {formatRevenueKpi(value)}
-        </span>
-      );
-    }
-
-    if (column.format === "currency") {
-      return formatCurrency(value);
-    }
-
-    if (column.format === "compact") {
-      return formatCompact(value);
-    }
-
-    if (column.format === "number") {
-      return (
-        <span className="text-slate-900 tabular-nums font-normal">
-          {value.toLocaleString("vi-VN")}
-        </span>
-      );
-    }
-
-    if (column.maxLength) {
-      return truncateText(String(value), column.maxLength);
-    }
-
-    return value;
   };
 
   // Default columns if not provided
@@ -342,7 +309,7 @@ export default function DataTable({
                   >
                     {column.render
                       ? column.render(row[column.key], row)
-                      : formatValue(row[column.key], column, row)}
+                      : formatCell(row[column.key], column, row, onCustomerClick)}
                   </td>
                 ))}
               </tr>

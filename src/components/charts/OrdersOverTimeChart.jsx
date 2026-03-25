@@ -1,8 +1,8 @@
 /**
- * Số Đơn Hàng theo Thời Gian — bar chart (13-month window), highlight recent months in green
+ * Số Đơn Hàng theo Thời Gian — bar chart: 2025 = xanh dương, 2026 = xanh lá
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, memo } from "react";
 import {
   BarChart,
   Bar,
@@ -13,24 +13,21 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
-import { CHART_COLORS, RechartsCompactTooltipShell } from "./ChartComponents";
+import { RechartsCompactTooltipShell } from "./ChartComponents";
 import { formatNumber } from "../../utils/formatters";
+import { BLUE, GREEN, yearColor, periodToLabel } from "../../utils/chartColors";
 import ChartExpandButton from "./ChartExpandButton";
 import ChartExpandModal from "./ChartExpandModal";
 
-const BLUE = CHART_COLORS[0];
-const GREEN = CHART_COLORS[1];
 const COMPACT_H = 200;
 const MODAL_H = 440;
 
-/** YYYY-MM → "yyyy-mm" (month only) for axis labels */
-function periodToLabel(period) {
-  if (!period || typeof period !== "string") return period;
-  if (/^\d{4}-\d{2}(-\d{2})?$/.test(period)) return period.slice(0, 7);
-  return period;
+// Stable per-entry color function.
+function makeOrdersBarColor(entry) {
+  return yearColor(entry._period ?? entry.dateLabel);
 }
 
-function OrdersBarBody({ chartData, height, barColor, hidden, setHidden }) {
+const OrdersBarBody = memo(function OrdersBarBody({ chartData, height, barColor, hidden, setHidden }) {
   const tickFs = height >= 400 ? 10 : 9;
   const xAxisH = height >= 400 ? 64 : 56;
 
@@ -123,7 +120,7 @@ function OrdersBarBody({ chartData, height, barColor, hidden, setHidden }) {
       </div>
     </>
   );
-}
+});
 
 export default function OrdersOverTimeChart({
   data,
@@ -131,36 +128,19 @@ export default function OrdersOverTimeChart({
   const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const hasYearFlag = useMemo(
-    () => !!data?.some(
-      (d) => d._isCurrentYear === true || d._isCurrentYear === false,
-    ),
-    [data],
-  );
-
   const chartData = useMemo(() => {
     if (!data?.length) return [];
-    return data.map((item, i) => {
+    return data.map((item) => {
       const period = item.period || item.name;
       return {
         dateLabel: periodToLabel(period),
         orders: item.orders ?? 0,
-        _idx: i,
-        _isCurrentYear: item._isCurrentYear,
+        _period: period,
       };
     });
   }, [data]);
 
-  const barColor = useMemo(
-    () =>
-      (entry) =>
-        hasYearFlag
-          ? entry._isCurrentYear
-            ? GREEN
-            : BLUE
-          : BLUE,
-    [hasYearFlag],
-  );
+  const barColor = makeOrdersBarColor;
 
   const title = "Số Đơn Hàng theo Thời Gian";
 
@@ -191,8 +171,6 @@ export default function OrdersOverTimeChart({
     );
   }
 
-  const bodyProps = { chartData, barColor, hidden, setHidden };
-
   return (
     <>
       <div className="chart-card-compact">
@@ -202,14 +180,26 @@ export default function OrdersOverTimeChart({
             <ChartExpandButton onClick={() => setExpanded(true)} />
           </div>
         </div>
-        <OrdersBarBody {...bodyProps} height={COMPACT_H} />
+        <OrdersBarBody
+          chartData={chartData}
+          barColor={barColor}
+          hidden={hidden}
+          setHidden={setHidden}
+          height={COMPACT_H}
+        />
       </div>
       <ChartExpandModal
         open={expanded}
         onClose={() => setExpanded(false)}
         title={title}
       >
-        <OrdersBarBody {...bodyProps} height={MODAL_H} />
+        <OrdersBarBody
+          chartData={chartData}
+          barColor={barColor}
+          hidden={hidden}
+          setHidden={setHidden}
+          height={MODAL_H}
+        />
       </ChartExpandModal>
     </>
   );

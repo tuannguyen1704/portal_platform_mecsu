@@ -43,6 +43,7 @@ export default function Overview() {
     indexBuildId,
     combinedData,
   } = useData();
+
   const filteredData = useMemo(
     () => getFilteredData(),
     [
@@ -283,11 +284,11 @@ export default function Overview() {
         customersSeries={chartMetrics}
         ordersSeries={chartMetrics}
         skusSeries={chartMetrics}
-        chartRemountKey={`${filters.periodType}-${String(filters.periodValue)}-${filters.customerType}-${indexBuildId}`}
+        chartRemountKey={`${filters.periodType}-${String(filters.periodValue)}-${filters.customerType}`}
       />
 
       <OverviewRevenueDonuts
-        key={`donuts-${filters.periodType}-${String(filters.periodValue)}-${filters.customerType}-${indexBuildId}`}
+        key={`donuts-${filters.periodType}-${String(filters.periodValue)}-${filters.customerType}`}
       />
 
       <OverviewSalePersonTables filteredData={filteredData} />

@@ -3,45 +3,65 @@
  * Shows revenue and customers over time
  */
 
-import { useMemo, useState } from 'react';
-import { CombinedChart, CHART_COLORS } from './ChartComponents';
+import { useMemo, useState, memo } from 'react';
+import { CombinedChart } from './ChartComponents';
 import { formatCompact, formatNumber } from '../../utils/formatters';
+import { BLUE, GREEN, yearColor } from '../../utils/chartColors';
 import ChartExpandButton from './ChartExpandButton';
 import ChartExpandModal from './ChartExpandModal';
 
 const COMPACT_H = 200;
 const MODAL_H = 440;
 
-function RevenueChartBody({
+const REVENUE_COLOR = GREEN;
+const CUSTOMER_COLOR = '#f59e0b';
+
+const STATIC_BARS = [
+  { dataKey: 'revenue', name: 'Doanh Thu', color: REVENUE_COLOR, yAxisId: 'left' },
+];
+const STATIC_LINES = [
+  { dataKey: 'customers', name: 'Khách Hàng', color: CUSTOMER_COLOR, yAxisId: 'right' },
+];
+
+// Stable axis formatters — defined outside component (pure functions, no deps).
+function makeRevenueAxisFormatter(value) {
+  if (value >= 1_000_000_000) return formatCompact(value);
+  return value >= 1_000_000 ? `${(value / 1_000_000).toFixed(0)}Tr` : value.toLocaleString();
+}
+function makeCustomerAxisFormatter(value) {
+  return formatNumber(value);
+}
+function makeAvgRevFormatter(value) {
+  if (!value || value === 0) return '0';
+  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}Tỷ`;
+  return `${(value / 1_000_000).toFixed(1)}Tr`;
+}
+
+const RevenueChartBody = memo(function RevenueChartBody({
   chartData,
   height,
-  revenueFormatter,
-  customerFormatter,
-  bars,
-  lines,
   hiddenRevenue,
   hiddenCustomers,
   setHiddenRevenue,
   setHiddenCustomers,
   avgRevPerCustomer,
-  avgRevFormatter,
 }) {
   return (
     <>
       <p className="text-slate-400 text-[10px] mb-2">
         TB Doanh thu/KH:{' '}
         <span className="font-semibold text-slate-600">
-          {avgRevPerCustomer ? avgRevFormatter(avgRevPerCustomer) : '0'}
+          {avgRevPerCustomer ? makeAvgRevFormatter(avgRevPerCustomer) : '0'}
         </span>
       </p>
       <div className="relative w-full" style={{ height }}>
         <CombinedChart
           data={chartData}
-          bars={bars}
-          lines={lines}
+          bars={STATIC_BARS}
+          lines={STATIC_LINES}
           height={height}
-          revenueFormatter={revenueFormatter}
-          customerFormatter={customerFormatter}
+          revenueFormatter={makeRevenueAxisFormatter}
+          customerFormatter={makeCustomerAxisFormatter}
           hiddenBars={hiddenRevenue ? ['revenue'] : []}
           hiddenLines={hiddenCustomers ? ['customers'] : []}
         />
@@ -52,7 +72,11 @@ function RevenueChartBody({
           onClick={() => setHiddenRevenue(!hiddenRevenue)}
           className={`flex items-center gap-2 rounded-md px-1 py-0.5 transition-all duration-200 hover:bg-slate-50 active:scale-[0.98] ${hiddenRevenue ? 'opacity-40' : 'opacity-100'}`}
         >
-          <div className="w-4 h-3 rounded-sm bg-emerald-500" />
+          <div
+            className="w-4 h-3 rounded-sm shrink-0"
+            style={{ backgroundColor: BLUE }}
+            aria-hidden
+          />
           <span className="text-xs text-slate-600">Doanh Thu</span>
         </button>
         <button
@@ -66,7 +90,7 @@ function RevenueChartBody({
       </div>
     </>
   );
-}
+});
 
 export default function RevenueChart({
   data,
@@ -80,49 +104,16 @@ export default function RevenueChart({
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return [];
 
-    const blue = CHART_COLORS[0];
-    const green = CHART_COLORS[1];
-
-    return data.map((item) => ({
-      name: item.name ?? item.period,
-      revenue: item.revenue,
-      customers: item.customers,
-      _barFill:
-        item._isCurrentYear === true
-          ? green
-          : blue,
-    }));
+    return data.map((item) => {
+      const period = item.name ?? item.period;
+      return {
+        name: period,
+        revenue: item.revenue,
+        customers: item.customers,
+        _barFill: yearColor(period),
+      };
+    });
   }, [data]);
-
-  const revenueFormatter = (value) => {
-    if (value >= 1000000000) {
-      return formatCompact(value);
-    }
-    return value >= 1000000 ? `${(value / 1000000).toFixed(0)}Tr` : value.toLocaleString();
-  };
-
-  const customerFormatter = (value) => {
-    return formatNumber(value);
-  };
-
-  const revenueColor = CHART_COLORS[1];
-  const customerColor = '#f59e0b';
-
-  const bars = [
-    { dataKey: 'revenue', name: 'Doanh Thu', color: revenueColor, yAxisId: 'left' },
-  ];
-
-  const lines = [
-    { dataKey: 'customers', name: 'Khách Hàng', color: customerColor, yAxisId: 'right' },
-  ];
-
-  const avgRevFormatter = (value) => {
-    if (!value || value === 0) return '0';
-    if (value >= 1000000000) {
-      return `${(value / 1000000000).toFixed(1)}Tỷ`;
-    }
-    return `${(value / 1000000).toFixed(1)}Tr`;
-  };
 
   const lastPoint = chartData.length > 0 ? chartData[chartData.length - 1] : null;
   const avgRevPerCustomer =
@@ -133,20 +124,6 @@ export default function RevenueChart({
         : lastPoint?.avgRevenuePerCustomer ?? 0;
 
   const title = 'Doanh Thu & Khách Hàng';
-
-  const bodyProps = {
-    chartData,
-    revenueFormatter,
-    customerFormatter,
-    bars,
-    lines,
-    hiddenRevenue,
-    hiddenCustomers,
-    setHiddenRevenue,
-    setHiddenCustomers,
-    avgRevPerCustomer,
-    avgRevFormatter,
-  };
 
   if (!chartData.length) {
     return (
@@ -180,10 +157,26 @@ export default function RevenueChart({
             <ChartExpandButton onClick={() => setExpanded(true)} />
           </div>
         </div>
-        <RevenueChartBody {...bodyProps} height={COMPACT_H} />
+        <RevenueChartBody
+          chartData={chartData}
+          height={COMPACT_H}
+          hiddenRevenue={hiddenRevenue}
+          hiddenCustomers={hiddenCustomers}
+          setHiddenRevenue={setHiddenRevenue}
+          setHiddenCustomers={setHiddenCustomers}
+          avgRevPerCustomer={avgRevPerCustomer}
+        />
       </div>
       <ChartExpandModal open={expanded} onClose={() => setExpanded(false)} title={title}>
-        <RevenueChartBody {...bodyProps} height={MODAL_H} />
+        <RevenueChartBody
+          chartData={chartData}
+          height={MODAL_H}
+          hiddenRevenue={hiddenRevenue}
+          hiddenCustomers={hiddenCustomers}
+          setHiddenRevenue={setHiddenRevenue}
+          setHiddenCustomers={setHiddenCustomers}
+          avgRevPerCustomer={avgRevPerCustomer}
+        />
       </ChartExpandModal>
     </>
   );

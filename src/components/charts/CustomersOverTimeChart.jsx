@@ -1,8 +1,8 @@
 /**
- * Customers over time — bar chart (13-month window), highlight recent months in green
+ * Số Khách Hàng theo thời gian — 2025 = xanh dương, 2026 = xanh lá
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, memo } from 'react';
 import {
   BarChart,
   Bar,
@@ -13,17 +13,21 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { CHART_COLORS, RechartsCompactTooltipShell } from './ChartComponents';
+import { RechartsCompactTooltipShell } from './ChartComponents';
 import { formatNumber } from '../../utils/formatters';
+import { BLUE, GREEN, yearColor } from '../../utils/chartColors';
 import ChartExpandButton from './ChartExpandButton';
 import ChartExpandModal from './ChartExpandModal';
 
-const BLUE = CHART_COLORS[0];
-const GREEN = CHART_COLORS[1];
 const COMPACT_H = 200;
 const MODAL_H = 440;
 
-function CustomersBarBody({
+// Stable per-entry color function — defined outside component.
+function makeCustomersBarColor(entry) {
+  return yearColor(entry._period ?? entry.name);
+}
+
+const CustomersBarBody = memo(function CustomersBarBody({
   chartData,
   height,
   barColor,
@@ -37,8 +41,10 @@ function CustomersBarBody({
   return (
     <>
       <p className="text-slate-400 text-[10px] mb-2">
-        Tổng KH:{' '}
-        <span className="font-semibold text-slate-600">{formatNumber(totalCustomers)}</span>
+        Tổng KH:{" "}
+        <span className="font-semibold text-slate-600">
+          {formatNumber(totalCustomers)}
+        </span>
       </p>
       <div className="relative w-full" style={{ height }}>
         <ResponsiveContainer width="100%" height={height}>
@@ -46,11 +52,11 @@ function CustomersBarBody({
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis
               dataKey="name"
-              tick={{ fontSize: tickFs, fill: '#64748b' }}
-              axisLine={{ stroke: '#e2e8f0' }}
+              tick={{ fontSize: tickFs, fill: "#64748b" }}
+              axisLine={{ stroke: "#e2e8f0" }}
               tickFormatter={(value) => {
-                if (value && value.includes('-')) {
-                  const parts = value.split('-');
+                if (value && value.includes("-")) {
+                  const parts = value.split("-");
                   if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
                 }
                 return value;
@@ -62,14 +68,14 @@ function CustomersBarBody({
               dx={-5}
             />
             <YAxis
-              tick={{ fontSize: 12, fill: '#64748b' }}
-              axisLine={{ stroke: '#e2e8f0' }}
+              tick={{ fontSize: 12, fill: "#64748b" }}
+              axisLine={{ stroke: "#e2e8f0" }}
               tickFormatter={(v) => formatNumber(v)}
               label={{
-                value: 'Số Khách Hàng',
+                value: "Số Khách Hàng",
                 angle: -90,
-                position: 'insideLeft',
-                style: { fontSize: 10, fill: '#64748b', textAnchor: 'middle' },
+                position: "insideLeft",
+                style: { fontSize: 10, fill: "#64748b", textAnchor: "middle" },
                 dx: -5,
               }}
             />
@@ -91,7 +97,7 @@ function CustomersBarBody({
                   />
                 );
               }}
-              cursor={{ fill: 'rgba(148, 163, 184, 0.12)' }}
+              cursor={{ fill: "rgba(148, 163, 184, 0.12)" }}
             />
             <Bar
               dataKey="customers"
@@ -113,7 +119,7 @@ function CustomersBarBody({
         <button
           type="button"
           onClick={() => setHiddenCustomers(!hiddenCustomers)}
-          className={`flex items-center gap-2 rounded-md px-1 py-0.5 transition-all duration-200 hover:bg-slate-50 active:scale-[0.98] ${hiddenCustomers ? 'opacity-40' : 'opacity-100'}`}
+          className={`flex items-center gap-2 rounded-md px-1 py-0.5 transition-all duration-200 hover:bg-slate-50 active:scale-[0.98] ${hiddenCustomers ? "opacity-40" : "opacity-100"}`}
         >
           <div className="w-4 h-3 bg-blue-500 rounded-sm" />
           <span className="text-xs text-slate-600">Số Khách Hàng</span>
@@ -121,31 +127,22 @@ function CustomersBarBody({
       </div>
     </>
   );
-}
+});
 
-export default function CustomersOverTimeChart({
-  data,
-  uniqueCustomersTotal,
-}) {
+export default function CustomersOverTimeChart({ data, uniqueCustomersTotal }) {
   const [hiddenCustomers, setHiddenCustomers] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const hasYearFlag = useMemo(
-    () =>
-      !!data?.some(
-        (d) => d._isCurrentYear === true || d._isCurrentYear === false,
-      ),
-    [data],
-  );
-
   const chartData = useMemo(() => {
     if (!data?.length) return [];
-    return data.map((item, i) => ({
-      name: item.name || item.period,
-      customers: item.customers ?? 0,
-      _idx: i,
-      _isCurrentYear: item._isCurrentYear,
-    }));
+    return data.map((item) => {
+      const period = item.name || item.period;
+      return {
+        name: period,
+        customers: item.customers ?? 0,
+        _period: period,
+      };
+    });
   }, [data]);
 
   const totalCustomers = useMemo(() => {
@@ -154,51 +151,36 @@ export default function CustomersOverTimeChart({
     return chartData.reduce((s, d) => s + (d.customers || 0), 0);
   }, [chartData, uniqueCustomersTotal]);
 
-  const barColor = useMemo(
-    () =>
-      (entry) =>
-        hasYearFlag
-          ? entry._isCurrentYear
-            ? GREEN
-            : BLUE
-          : BLUE,
-    [hasYearFlag],
-  );
+  const barColor = makeCustomersBarColor;
 
-  const title = 'Số Khách Hàng theo Thời Gian';
-
-  const emptyCard = (
-    <>
-      <div className="chart-card-compact">
-        <div className="chart-header">
-          <div className="chart-header__title-row">
-            <h2>{title}</h2>
-            <ChartExpandButton onClick={() => setExpanded(true)} />
-          </div>
-        </div>
-        <div className="flex items-center justify-center h-[200px] text-slate-400 text-sm">
-          Không có dữ liệu
-        </div>
-      </div>
-      <ChartExpandModal open={expanded} onClose={() => setExpanded(false)} title={title}>
-        <div className="flex items-center justify-center min-h-[200px] text-slate-400 text-sm">
-          Không có dữ liệu
-        </div>
-      </ChartExpandModal>
-    </>
-  );
+  const title = "Số Khách Hàng theo Thời Gian";
 
   if (!chartData.length) {
-    return emptyCard;
+    return (
+      <>
+        <div className="chart-card-compact">
+          <div className="chart-header">
+            <div className="chart-header__title-row">
+              <h2>{title}</h2>
+              <ChartExpandButton onClick={() => setExpanded(true)} />
+            </div>
+          </div>
+          <div className="flex items-center justify-center h-[200px] text-slate-400 text-sm">
+            Không có dữ liệu
+          </div>
+        </div>
+        <ChartExpandModal
+          open={expanded}
+          onClose={() => setExpanded(false)}
+          title={title}
+        >
+          <div className="flex items-center justify-center min-h-[200px] text-slate-400 text-sm">
+            Không có dữ liệu
+          </div>
+        </ChartExpandModal>
+      </>
+    );
   }
-
-  const bodyProps = {
-    chartData,
-    barColor,
-    hiddenCustomers,
-    setHiddenCustomers,
-    totalCustomers,
-  };
 
   return (
     <>
@@ -209,10 +191,28 @@ export default function CustomersOverTimeChart({
             <ChartExpandButton onClick={() => setExpanded(true)} />
           </div>
         </div>
-        <CustomersBarBody {...bodyProps} height={COMPACT_H} />
+        <CustomersBarBody
+          chartData={chartData}
+          barColor={barColor}
+          hiddenCustomers={hiddenCustomers}
+          setHiddenCustomers={setHiddenCustomers}
+          totalCustomers={totalCustomers}
+          height={COMPACT_H}
+        />
       </div>
-      <ChartExpandModal open={expanded} onClose={() => setExpanded(false)} title={title}>
-        <CustomersBarBody {...bodyProps} height={MODAL_H} />
+      <ChartExpandModal
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        title={title}
+      >
+        <CustomersBarBody
+          chartData={chartData}
+          barColor={barColor}
+          hiddenCustomers={hiddenCustomers}
+          setHiddenCustomers={setHiddenCustomers}
+          totalCustomers={totalCustomers}
+          height={MODAL_H}
+        />
       </ChartExpandModal>
     </>
   );

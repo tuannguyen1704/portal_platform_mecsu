@@ -39,6 +39,9 @@ export function SkeletonText({ lines = 1, className }) {
  * SkeletonChart - chart placeholder
  */
 export function SkeletonChart({ className }) {
+  // Pre-generate heights server-safe (stable across renders, no hydration mismatch).
+  const BAR_HEIGHTS = [65, 40, 80, 55, 70];
+
   return (
     <div className={cn('bg-white rounded-xl p-4 shadow-sm', className)}>
       <div className="flex items-center justify-between mb-4">
@@ -46,12 +49,9 @@ export function SkeletonChart({ className }) {
         <Skeleton className="h-4 w-20" />
       </div>
       <div className="space-y-3">
-        {Array.from({ length: 5 }).map((_, i) => (
+        {BAR_HEIGHTS.map((h, i) => (
           <div key={i} className="flex items-end gap-2">
-            <Skeleton
-              className="w-full"
-              style={{ height: `${30 + Math.random() * 50}%` }}
-            />
+            <Skeleton className="w-full" style={{ height: `${h}%` }} />
           </div>
         ))}
       </div>
