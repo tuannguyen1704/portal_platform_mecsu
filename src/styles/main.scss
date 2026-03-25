@@ -1,0 +1,920 @@
+/**
+ * Main SCSS file - VARIN Dashboard
+ */
+
+// Theme variables
+$primary-color: #3b82f6;
+$secondary-color: #1e293b;
+$success-color: #10b981;
+$warning-color: #f59e0b;
+$danger-color: #ef4444;
+$purple-color: #8b5cf6;
+
+// Sidebar variables
+$sidebar-width: 220px;
+$sidebar-collapsed-width: 70px;
+
+// Font family
+$font-family:
+  "Inter",
+  -apple-system,
+  BlinkMacSystemFont,
+  "Segoe UI",
+  Roboto,
+  sans-serif;
+
+// Transitions
+$transition-fast: 0.15s ease;
+$transition-normal: 0.2s ease;
+$transition-slow: 0.3s ease;
+
+// Shadows
+$shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+$shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+
+// Border radius
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+
+// Styles are defined below in this file
+
+// KPI icons: fallback if Tailwind utilities are missing from the bundle
+.kpi-card__icon-wrap {
+  overflow: hidden;
+}
+.kpi-card__icon-wrap .kpi-card__icon-svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  max-width: 100%;
+  max-height: 100%;
+  flex-shrink: 0;
+}
+
+// KPI cards — lift on hover, staggered mount, badge motion
+.kpi-card {
+  position: relative;
+  transition:
+    transform $transition-slow,
+    box-shadow $transition-slow,
+    border-color $transition-normal;
+  will-change: transform, box-shadow;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: #cbd5e1;
+    box-shadow: $shadow-lg;
+  }
+}
+
+.kpi-card__value {
+  animation: kpi-value-reveal 0.5s ease-out both;
+}
+
+.kpi-card__badge {
+  transition:
+    transform $transition-normal,
+    box-shadow $transition-normal,
+    opacity $transition-normal;
+
+  .kpi-card:hover & {
+    transform: translateY(-1px);
+  }
+}
+
+.kpi-card__badges .kpi-card__badge:nth-child(1) {
+  animation: kpi-badge-in 0.45s ease-out 0.08s both;
+}
+
+.kpi-card__badges .kpi-card__badge:nth-child(2) {
+  animation: kpi-badge-in 0.45s ease-out 0.2s both;
+}
+
+@keyframes kpi-value-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kpi-badge-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kpi-cards-grid > .kpi-card {
+  opacity: 0;
+  animation: kpi-card-mount 0.55s ease-out forwards;
+}
+
+.kpi-cards-grid > .kpi-card:nth-child(1) {
+  animation-delay: 0.04s;
+}
+
+.kpi-cards-grid > .kpi-card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.kpi-cards-grid > .kpi-card:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.kpi-cards-grid > .kpi-card:nth-child(4) {
+  animation-delay: 0.22s;
+}
+
+@keyframes kpi-card-mount {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Dashboard Layout
+.dashboard-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main-content {
+  margin-left: $sidebar-width;
+  flex: 1;
+  background: #f1f5f9;
+  min-height: 100vh;
+}
+
+// Sidebar Styles
+.sidebar {
+  width: $sidebar-width;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+
+  &.collapsed {
+    width: $sidebar-collapsed-width;
+
+    .sidebar-brand h1 span,
+    .sidebar-year-filter .label,
+    .nav-label,
+    .nav-item span,
+    .nav-item .nav-badge,
+    .sidebar-footer {
+      display: none;
+    }
+
+    .sidebar-brand {
+      padding: 16px 12px;
+      justify-content: center;
+    }
+
+    .year-btn-group {
+      flex-direction: column;
+    }
+
+    .sidebar-year-btn {
+      padding: 12px 8px;
+    }
+
+    .nav-item {
+      justify-content: center;
+      padding: 14px;
+    }
+  }
+}
+
+.sidebar-brand {
+  padding: 16px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+  h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, $primary-color 0%, $purple-color 100%);
+    border-radius: $radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.sidebar-year-filter {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+  .label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+}
+
+.year-btn-group {
+  display: flex;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: $radius-sm;
+  padding: 3px;
+  gap: 3px;
+  justify-content: center;
+}
+
+.sidebar-year-btn {
+  flex: 1;
+  padding: 6px 6px;
+  border-radius: $radius-sm;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all $transition-fast;
+
+  &:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  &.active {
+    background: linear-gradient(135deg, $primary-color 0%, #6366f1 100%);
+    color: white;
+    box-shadow: 0 4px 12px rgba($primary-color, 0.4);
+  }
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 12px 10px;
+  overflow-y: auto;
+}
+
+.nav-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0 10px;
+  margin-bottom: 6px;
+  margin-top: 12px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.sidebar-nav-divider {
+  height: 1px;
+  margin: 10px 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: $radius-md;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all $transition-fast;
+  margin-bottom: 2px;
+  border: 1px solid transparent;
+
+  &:hover {
+    color: white;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  &.active {
+    background: rgba($primary-color, 0.15);
+    color: #60a5fa;
+    border-color: rgba($primary-color, 0.3);
+
+    .nav-badge {
+      background: rgba($primary-color, 0.3);
+      color: #93c5fd;
+    }
+  }
+
+  .nav-icon {
+    width: 18px;
+    height: 18px;
+    opacity: 0.7;
+  }
+
+  &.active .nav-icon {
+    opacity: 1;
+  }
+
+  .nav-badge {
+    margin-left: auto;
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.sidebar-footer {
+  padding: 10px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.7rem;
+  color: #475569;
+
+  .update-time {
+    color: $success-color;
+    font-weight: 500;
+  }
+
+  .footer-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// Content Header
+.content-header {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  padding: 20px 32px;
+  border-bottom: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .subtitle {
+    font-size: 0.875rem;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+}
+
+// Overview — một hàng: tiêu đề + Tháng/Quý/Năm + datebox + Loại KH
+.overview-sales-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: $radius-xl;
+  box-shadow: $shadow-sm;
+  padding: 16px 24px;
+  margin-bottom: 8px;
+  transition:
+    box-shadow $transition-normal,
+    border-color $transition-normal;
+
+  &:hover {
+    box-shadow: $shadow-md;
+    border-color: #cbd5e1;
+  }
+}
+
+.overview-sales-bar__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e3a5f;
+  letter-spacing: -0.02em;
+}
+
+.overview-sales-bar__icon {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.overview-sales-bar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.overview-sales-bar__label {
+  font-size: 0.8125rem;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.overview-sales-bar__select {
+  min-width: 160px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #334155;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition:
+    border-color $transition-fast,
+    box-shadow $transition-fast,
+    background-color $transition-fast,
+    transform $transition-fast;
+
+  &:hover {
+    border-color: #94a3b8;
+    background-color: #f8fafc;
+  }
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: $primary-color;
+    box-shadow: 0 0 0 2px rgba($primary-color, 0.2);
+  }
+}
+
+.overview-sales-bar__segment {
+  transition:
+    box-shadow $transition-normal,
+    border-color $transition-normal;
+
+  &:hover {
+    border-color: #cbd5e1;
+    box-shadow: $shadow-sm;
+  }
+}
+
+.overview-sales-bar__segment .overview-period-btn:not(.active) {
+  color: #475569;
+}
+
+// Global Period Type Buttons
+.global-period-type-btn {
+  color: #64748b;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition:
+    color $transition-normal,
+    background-color $transition-normal,
+    box-shadow $transition-normal,
+    transform 0.12s ease;
+
+  &:hover {
+    color: #1e293b;
+    background: rgba(0, 0, 0, 0.05);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &.active {
+    background: $primary-color;
+    color: white;
+    box-shadow: 0 1px 3px rgba($primary-color, 0.4);
+  }
+}
+
+// Chart Card Styles
+.chart-card-compact {
+  background: white;
+  padding: 16px;
+  border-radius: $radius-lg;
+  border: 1px solid #e2e8f0;
+  box-shadow: $shadow-sm;
+  transition: all 0.25s ease;
+
+  &:hover {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    border-color: #cbd5e1;
+    transform: translateY(-2px);
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+
+    h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #1e293b;
+    }
+  }
+
+  .chart-filters {
+    display: flex;
+    gap: 4px;
+  }
+
+  .chart-header__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    h2 {
+      margin: 0;
+    }
+  }
+}
+
+// Phóng to biểu đồ (Overview)
+.chart-expand-btn {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.chart-expand-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: chart-expand-fade-in 0.2s ease;
+}
+
+@keyframes chart-expand-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.chart-expand-modal {
+  background: #fff;
+  border-radius: 12px;
+  max-width: min(1100px, 96vw);
+  width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+}
+
+.chart-expand-modal__header {
+  background: $primary-color;
+  color: #fff;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #fff;
+  }
+}
+
+.chart-expand-modal__close {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+  }
+}
+
+.chart-expand-modal__body {
+  overflow: auto;
+  padding: 20px;
+  max-height: calc(90vh - 64px);
+  background: #fff;
+}
+
+.filter-btn {
+  padding: 4px 10px;
+  border-radius: $radius-sm;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all $transition-fast;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.08);
+    color: #334155;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  &.active {
+    background: $primary-color;
+    color: white;
+    box-shadow: 0 2px 8px rgba($primary-color, 0.4);
+  }
+}
+
+// Retention Page Styles
+.retention-filter-btn {
+  padding: 6px 12px;
+  border-radius: $radius-sm;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: all $transition-fast;
+
+  &:hover {
+    background: rgba(0, 0, 0, 0.05);
+  }
+
+  &.active {
+    background: $primary-color;
+    color: white;
+    border-color: $primary-color;
+  }
+}
+
+.retention-line-btn {
+  &.active {
+    background: rgba($primary-color, 0.1);
+    color: $primary-color;
+    border-color: rgba($primary-color, 0.3);
+  }
+}
+
+.retention-time-btn {
+  &.active {
+    background: $primary-color;
+    color: white;
+  }
+}
+
+.retention-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 8px 12px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+    font-size: 0.75rem;
+  }
+
+  th {
+    background: #f8fafc;
+    font-weight: 600;
+    color: #475569;
+  }
+
+  td {
+    color: #64748b;
+  }
+}
+
+// Customer Page Styles
+.customer-tab-btn {
+  &.active {
+    background: white;
+    color: #1e293b;
+    box-shadow: $shadow-sm;
+  }
+}
+
+.customer-line-btn {
+  &.active {
+    background: $success-color;
+    color: white;
+    box-shadow: 0 1px 3px rgba($success-color, 0.4);
+  }
+}
+
+// Modal Overlay
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all $transition-normal;
+
+  &.active {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.modal-content {
+  background: white;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-lg;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow: auto;
+}
+
+.modal-header {
+  background: linear-gradient(135deg, $primary-color 0%, #1d4ed8 100%);
+  padding: 16px 20px;
+  border-radius: $radius-lg $radius-lg 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: white;
+  }
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all $transition-fast;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+// Loading Spinner
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Fade In Animation
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dashboard-section {
+  animation: fadeIn 0.3s ease;
+}
+
+// Responsive
+@media (max-width: 1024px) {
+  .sidebar {
+    width: $sidebar-collapsed-width;
+
+    .sidebar-brand h1 span,
+    .sidebar-year-filter .label,
+    .nav-label,
+    .nav-item span,
+    .nav-item .nav-badge,
+    .sidebar-footer {
+      display: none;
+    }
+
+    .sidebar-brand {
+      padding: 16px 12px;
+      justify-content: center;
+    }
+
+    .year-btn-group {
+      flex-direction: column;
+    }
+
+    .sidebar-year-btn {
+      padding: 12px 8px;
+    }
+
+    .nav-item {
+      justify-content: center;
+      padding: 14px;
+    }
+  }
+
+  .main-content {
+    margin-left: $sidebar-collapsed-width;
+  }
+}
