@@ -113,23 +113,34 @@ export const formatPeriod = (period, periodType = "month") => {
 };
 
 /**
- * Dòng phụ dưới tiêu đề bảng Overview (theo datebox).
- * Ví dụ: "Filter: Quý (2026-Q1)"
+ * Nhãn kỳ báo cáo (đồng bộ header / datebox) — hiển thị trong badge "Thời gian báo cáo".
+ * Tháng: "Tháng 2/2026" · Quý: "Quý 1/2026" · Năm: "Năm 2026" · Ngày: "Ngày 15/01/2026"
  */
 export const formatDashboardFilterSubtitle = (filters) => {
   if (!filters) return "";
   const { periodType, periodValue, year } = filters;
+
   if (periodType === "year") {
-    return `Filter: Năm (${year ?? ""})`;
-  }
-  if (periodType === "day" && periodValue) {
-    return `Filter: Ngày (${periodValue})`;
+    return `Năm ${year ?? ""}`;
   }
   if (periodType === "month" && periodValue) {
-    return `Filter: Tháng (${periodValue})`;
+    const [y, m] = String(periodValue).split("-");
+    if (y && m) {
+      const monthNum = parseInt(m, 10);
+      return Number.isFinite(monthNum) ? `Tháng ${monthNum}/${y}` : String(periodValue);
+    }
+    return String(periodValue);
   }
   if (periodType === "quarter" && periodValue) {
-    return `Filter: Quý (${periodValue})`;
+    const m = /^(\d{4})-Q([1-4])$/.exec(String(periodValue));
+    return m ? `Quý ${m[2]}/${m[1]}` : String(periodValue);
+  }
+  if (periodType === "day" && periodValue) {
+    const parts = String(periodValue).split("-");
+    if (parts.length === 3) {
+      return `Ngày ${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return String(periodValue);
   }
   return "";
 };

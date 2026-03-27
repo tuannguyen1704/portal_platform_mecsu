@@ -3,6 +3,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Area,
   Bar,
@@ -37,6 +38,21 @@ const ORDER_BLUE = "#2563eb";
 
 /** Minimum bar height (px) so zero-value bars are still visible */
 const MIN_BAR_HEIGHT = 6;
+
+/** Lọc dòng theo ngày đặt hàng (inclusive) — dùng cho popup KH từ CR */
+function filterRowsByOrderDateRange(rows, range) {
+  if (!range?.min || !range?.max || !rows?.length) return rows ?? [];
+  const minT = range.min.getTime();
+  const maxT = range.max.getTime();
+  return rows.filter((row) => {
+    if (!row.orderDate) return false;
+    const d =
+      row.orderDate instanceof Date ? row.orderDate : new Date(row.orderDate);
+    if (Number.isNaN(d.getTime())) return false;
+    const t = d.getTime();
+    return t >= minT && t <= maxT;
+  });
+}
 
 /** Custom Bar — ensures a visible sliver even when value=0 */
 function VisibleBar(props) {
@@ -179,12 +195,26 @@ export default function CustomerDetailModal({
   companyMinMax = {},
   /** Full company dataset — used for chart timeline only (bypasses header date filter) */
   combinedData,
+  /** Khi mở từ CR: giới hạn KPI + biểu đồ + Top 10 theo T0→T+n */
+  orderDateRangeFilter = null,
+  /** Dòng phụ dưới tên công ty (vd. "Tháng 4/2025 → Tháng 7/2025") */
+  headerSubtitle = null,
 }) {
   const [chartGranularity, setChartGranularity] = useState(PERIOD_TYPES.YEAR);
   const [chartVisible, setChartVisible] = useState(true);
   const [showChartOrders, setShowChartOrders] = useState(true);
   const [showChartRevenue, setShowChartRevenue] = useState(true);
   const { min: companyMin, max: companyMax } = companyMinMax;
+
+  const chartBounds = useMemo(() => {
+    if (orderDateRangeFilter?.min && orderDateRangeFilter?.max) {
+      return {
+        min: orderDateRangeFilter.min,
+        max: orderDateRangeFilter.max,
+      };
+    }
+    return { min: companyMin, max: companyMax };
+  }, [orderDateRangeFilter, companyMin, companyMax]);
 
   useEffect(() => {
     if (!open) return;
@@ -202,27 +232,27 @@ export default function CustomerDetailModal({
     }
   }, [open, customer?.customerId, periodType]);
 
-  // KPI rows — full company data (ignores header datebox filter)
-  const customerRows = useMemo(() => {
+  // KPI + biểu đồ: toàn bộ lịch sử KH, hoặc chỉ trong cửa sổ CR khi có orderDateRangeFilter
+  const allCustomerRows = useMemo(() => {
     if (!customer?.customerId || !combinedData?.length) return [];
     const id = String(customer.customerId);
     return combinedData.filter((r) => String(r.organization_id) === id);
   }, [customer, combinedData]);
 
-  // Chart rows — full company data (ignores header date filter, shows complete timeline)
-  const customerRowsForChart = useMemo(() => {
-    if (!customer?.customerId || !combinedData?.length) return [];
-    const id = String(customer.customerId);
-    return combinedData.filter((r) => String(r.organization_id) === id);
-  }, [customer, combinedData]);
+  const scopedCustomerRows = useMemo(() => {
+    if (!orderDateRangeFilter?.min || !orderDateRangeFilter?.max) {
+      return allCustomerRows;
+    }
+    return filterRowsByOrderDateRange(allCustomerRows, orderDateRangeFilter);
+  }, [allCustomerRows, orderDateRangeFilter]);
 
   const series = useMemo(
     () =>
-      aggregateCustomerSalesByPeriod(customerRowsForChart, chartGranularity, {
-        companyMin,
-        companyMax,
+      aggregateCustomerSalesByPeriod(scopedCustomerRows, chartGranularity, {
+        companyMin: chartBounds.min,
+        companyMax: chartBounds.max,
       }),
-    [customerRowsForChart, chartGranularity, companyMin, companyMax],
+    [scopedCustomerRows, chartGranularity, chartBounds.min, chartBounds.max],
   );
 
   const chartData = useMemo(
@@ -236,18 +266,18 @@ export default function CustomerDetailModal({
   );
 
   const metrics = useMemo(
-    () => getCustomerDetailMetrics(customerRows),
-    [customerRows],
+    () => getCustomerDetailMetrics(scopedCustomerRows),
+    [scopedCustomerRows],
   );
 
   const topProducts = useMemo(
-    () => calculateRevenueByProduct(customerRowsForChart, 10),
-    [customerRowsForChart],
+    () => calculateRevenueByProduct(scopedCustomerRows, 10),
+    [scopedCustomerRows],
   );
 
   const topBrands = useMemo(
-    () => calculateRevenueByBrand(customerRowsForChart, 10),
-    [customerRowsForChart],
+    () => calculateRevenueByBrand(scopedCustomerRows, 10),
+    [scopedCustomerRows],
   );
 
   useEffect(() => {
@@ -275,9 +305,9 @@ export default function CustomerDetailModal({
     customer.customerId ||
     "Khách hàng";
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-100 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-6"
+      className="fixed inset-0 z-[10060] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="customer-detail-title"
@@ -290,12 +320,19 @@ export default function CustomerDetailModal({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <header className="flex flex-wrap items-start justify-between gap-3 bg-orange-500 px-4 py-3 text-white sm:px-5 sm:py-4">
-          <h2
-            id="customer-detail-title"
-            className="min-w-0 flex-1 text-base font-bold leading-snug tracking-tight sm:text-lg"
-          >
-            {title}
-          </h2>
+          <div className="min-w-0 flex-1">
+            <h2
+              id="customer-detail-title"
+              className="text-base font-bold leading-snug tracking-tight sm:text-lg"
+            >
+              {title}
+            </h2>
+            {headerSubtitle ? (
+              <p className="mt-1 text-sm font-medium text-white/90">
+                {headerSubtitle}
+              </p>
+            ) : null}
+          </div>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
@@ -606,6 +643,7 @@ export default function CustomerDetailModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

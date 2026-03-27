@@ -44,8 +44,10 @@ export default function Header({ title, subtitle, section }) {
         </p>
       </div>
 
-      {/* Bộ lọc kỳ / KH: trên Tổng quan nằm trong ô "Tổng Quan Doanh Số" */}
-      {section !== "overview" && (
+      {/* Bộ lọc kỳ / KH: trên Tổng quan & Sản phẩm nằm trong thanh trắng của từng trang */}
+      {section !== "overview" &&
+        section !== "products" &&
+        section !== "retention" && (
         <div className="flex items-center gap-4 flex-wrap">
           <div className="bg-slate-100 p-1 rounded-lg flex text-sm font-medium">
             <button

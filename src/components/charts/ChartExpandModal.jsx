@@ -4,9 +4,16 @@ import { createPortal } from 'react-dom';
 /**
  * Popup phóng to biểu đồ — dùng cùng data/props từ Overview (theo datebox).
  */
-export default function ChartExpandModal({ open, onClose, title, children }) {
+export default function ChartExpandModal({
+  open,
+  onClose,
+  title,
+  children,
+  /** When false, Escape does not close (e.g. nested dialog handles it first). */
+  closeOnEscape = true,
+}) {
   useEffect(() => {
-    if (!open) return;
+    if (!open || !closeOnEscape) return;
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
     };
@@ -17,7 +24,7 @@ export default function ChartExpandModal({ open, onClose, title, children }) {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open, onClose, closeOnEscape]);
 
   if (!open) return null;
 

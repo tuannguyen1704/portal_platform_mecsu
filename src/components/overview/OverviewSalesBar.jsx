@@ -1,12 +1,17 @@
 /**
- * Một hàng: tiêu đề "Tổng Quan Doanh Số" + Tháng/Quý/Năm/Ngày + datebox + Loại KH
+ * Một hàng: tiêu đề + Tháng/Quý/Năm + datebox (+ Loại KH khi variant overview).
+ * variant "products": giống Tổng Quan nhưng có nhãn "Báo cáo theo:" và không có Loại KH.
  */
 
 import { useData } from "../../context/DataContext";
 import { formatPeriod } from "../../utils/formatters";
 import { buildPeriodTypeChangePayload } from "../../utils/periodFilters";
 
-export default function OverviewSalesBar() {
+/**
+ * @param {{ variant?: "overview" | "products" }} props
+ */
+export default function OverviewSalesBar({ variant = "overview" }) {
+  const isProducts = variant === "products";
   const { filters, allAvailablePeriods, indexManager, updateFilter } =
     useData();
 
@@ -20,12 +25,17 @@ export default function OverviewSalesBar() {
     <div className="overview-sales-bar">
       <h2 className="overview-sales-bar__title">
         <span className="overview-sales-bar__icon" aria-hidden>
-          📊
+          {isProducts ? "📦" : "📊"}
         </span>
-        Tổng Quan Doanh Số
+        {isProducts ? "Sản Phẩm & Danh Mục" : "Tổng Quan Doanh Số"}
       </h2>
 
       <div className="overview-sales-bar__filters">
+        {isProducts && (
+          <span className="overview-sales-bar__label overview-sales-bar__report-label">
+            Báo cáo theo:
+          </span>
+        )}
         <div className="overview-sales-bar__segment bg-white border border-slate-200 p-1 rounded-lg flex text-sm font-medium shadow-sm">
           <button
             type="button"
@@ -81,18 +91,20 @@ export default function OverviewSalesBar() {
           ))}
         </select>
 
-        <div className="overview-sales-bar__customer flex items-center gap-2">
-          <span className="overview-sales-bar__label">Loại KH:</span>
-          <select
-            value={filters.customerType}
-            onChange={(e) => updateFilter({ customerType: e.target.value })}
-            className="overview-sales-bar__select"
-            aria-label="Loại khách hàng"
-          >
-            <option value="all">Toàn bộ Khách Hàng</option>
-            <option value="new">Khách Hàng Mới</option>
-          </select>
-        </div>
+        {!isProducts && (
+          <div className="overview-sales-bar__customer flex items-center gap-2">
+            <span className="overview-sales-bar__label">Loại KH:</span>
+            <select
+              value={filters.customerType}
+              onChange={(e) => updateFilter({ customerType: e.target.value })}
+              className="overview-sales-bar__select"
+              aria-label="Loại khách hàng"
+            >
+              <option value="all">Toàn bộ Khách Hàng</option>
+              <option value="new">Khách Hàng Mới</option>
+            </select>
+          </div>
+        )}
       </div>
     </div>
   );

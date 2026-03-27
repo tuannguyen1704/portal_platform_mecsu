@@ -179,7 +179,7 @@ $radius-xl: 16px;
     width: $sidebar-collapsed-width;
 
     .sidebar-brand h1 span,
-    .sidebar-year-filter .label,
+    .sidebar-year-label,
     .nav-label,
     .nav-item span,
     .nav-item .nav-badge,
@@ -192,12 +192,9 @@ $radius-xl: 16px;
       justify-content: center;
     }
 
-    .year-btn-group {
-      flex-direction: column;
-    }
-
-    .sidebar-year-btn {
-      padding: 12px 8px;
+    .sidebar-report-badge {
+      padding: 10px;
+      font-size: 0.75rem;
     }
 
     .nav-item {
@@ -234,48 +231,33 @@ $radius-xl: 16px;
 .sidebar-year-filter {
   padding: 12px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-
-  .label {
-    font-size: 0.65rem;
-    font-weight: 600;
-    color: #64748b;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 8px;
-  }
 }
 
-.year-btn-group {
-  display: flex;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: $radius-sm;
-  padding: 3px;
-  gap: 3px;
-  justify-content: center;
-}
-
-.sidebar-year-btn {
-  flex: 1;
-  padding: 6px 6px;
-  border-radius: $radius-sm;
-  font-size: 0.8rem;
+.sidebar-year-label {
+  font-size: 0.65rem;
   font-weight: 600;
-  color: #94a3b8;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all $transition-fast;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin: 0 0 8px;
+}
 
-  &:hover {
-    color: white;
-    background: rgba(255, 255, 255, 0.1);
-  }
-
-  &.active {
-    background: linear-gradient(135deg, $primary-color 0%, #6366f1 100%);
-    color: white;
-    box-shadow: 0 4px 12px rgba($primary-color, 0.4);
-  }
+// Cùng gradient với badge “Thời gian báo cáo” trên bảng (ReportPeriodBadge cũ)
+// Badge "Thời gian báo cáo" — hiển thị kỳ báo cáo đã chọn trong header filter
+.sidebar-report-badge {
+  width: 100%;
+  border-radius: $radius-md;
+  background: linear-gradient(90deg, #4e73df 0%, #6f42c1 100%);
+  box-shadow: 0 4px 15px rgba(78, 115, 223, 0.38);
+  padding: 8px 14px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sidebar-nav {
@@ -447,6 +429,11 @@ $radius-xl: 16px;
   white-space: nowrap;
 }
 
+.overview-sales-bar__report-label {
+  font-weight: 500;
+  color: #475569;
+}
+
 .overview-sales-bar__select {
   min-width: 160px;
   padding: 8px 12px;
@@ -520,6 +507,511 @@ $radius-xl: 16px;
     color: white;
     box-shadow: 0 1px 3px rgba($primary-color, 0.4);
   }
+}
+
+// Retention — toolbar trắng + nút lọc KH mới / Toàn bộ
+.retention-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: $radius-xl;
+  box-shadow: $shadow-sm;
+  padding: 22px 28px;
+  min-height: 5.5rem;
+  margin-bottom: 8px;
+  transition:
+    box-shadow $transition-normal,
+    border-color $transition-normal;
+
+  &:hover {
+    box-shadow: $shadow-md;
+    border-color: #cbd5e1;
+  }
+}
+
+.retention-toolbar__identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.retention-toolbar__icon-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: $radius-lg;
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.35);
+}
+
+.retention-toolbar__icon-svg {
+  width: 28px;
+  height: 28px;
+}
+
+.retention-toolbar__title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.retention-toolbar__subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  color: #64748b;
+}
+
+.retention-toolbar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+// Một dải: viền xám nhạt + bo góc — giống mockup
+.retention-toolbar__filter-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 8px 16px;
+  background: #fafafa;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+}
+
+.retention-toolbar__filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.retention-toolbar__funnel {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: #4b5563;
+  flex-shrink: 0;
+}
+
+.retention-toolbar__segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.retention-filter-btn {
+  padding: 10px 22px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease,
+    box-shadow 0.12s ease;
+
+  &:hover:not(.retention-filter-btn--active) {
+    background: #f9fafb;
+    border-color: #9ca3af;
+    color: #111827;
+  }
+
+  &:active:not(.retention-filter-btn--active) {
+    background: #f3f4f6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #54b984;
+    outline-offset: 2px;
+  }
+}
+
+// Xanh lá trung tính như hình (#54b984)
+.retention-filter-btn--active {
+  background: #54b984;
+  color: #fff;
+  border-color: #48a876;
+  box-shadow: none;
+
+  &:hover {
+    background: #4aad7a;
+    border-color: #3d9a6b;
+  }
+}
+
+// Khung thời gian — dưới navbar Retention
+.retention-time-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.retention-time-range__label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #4a5568;
+  letter-spacing: -0.01em;
+}
+
+.retention-time-range__segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.retention-time-range__btn {
+  padding: 8px 16px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #4a5568;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+
+  &:hover:not(.retention-time-range__btn--active) {
+    background: #f9fafb;
+    color: #1f2937;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #52b788;
+    outline-offset: 2px;
+  }
+}
+
+.retention-time-range__btn--active {
+  background: #52b788;
+  color: #fff;
+  font-weight: 600;
+
+  &:hover {
+    background: #48a87a;
+    color: #fff;
+  }
+}
+
+// Bảng cohort NRR
+.retention-cohort-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: $radius-xl;
+  box-shadow: $shadow-sm;
+  overflow: hidden;
+}
+
+.retention-cohort-card--empty {
+  padding: 1.5rem;
+}
+
+.retention-cohort-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 14px 18px;
+}
+
+.retention-cohort-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.retention-cohort-card__title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.retention-cohort-card__svg-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.retention-cohort-card__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+// ─── Shared heatmap layout & typography (NRR / OR / CR) ───────────────────
+.retention-cohort-card--heatmap {
+  width: 100%;
+  max-width: 100%;
+
+  .retention-cohort-card__head {
+    min-width: 0;
+  }
+
+  .retention-cohort-table-wrap {
+    padding: 0 14px 14px;
+    background: #fff;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .retention-cohort-table--heatmap {
+    display: table;
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 3px 2px;
+    font-size: 0.8125rem;
+
+    th,
+    td {
+      padding: 0;
+      border: none !important;
+      background: transparent;
+      vertical-align: middle;
+    }
+
+    thead th {
+      background: transparent !important;
+      font-weight: 600;
+      color: #94a3b8;
+      font-size: 0.75rem;
+      letter-spacing: 0.01em;
+      padding-bottom: 4px;
+      white-space: nowrap;
+    }
+
+    // Hai cột đầu cố định tỉ lệ — các cột T+ chia đều phần còn lại
+    thead th.retention-cohort-table__th-cohort,
+    tbody td.retention-cohort-table__cohort {
+      width: 12%;
+      min-width: 0;
+      padding-right: 8px;
+    }
+
+    thead th.retention-cohort-table__th-baseline,
+    tbody td.retention-cohort-table__baseline {
+      width: 11%;
+      min-width: 0;
+      padding-right: 10px;
+    }
+
+    thead th.retention-cohort-table__th-lag--first,
+    tbody td.retention-cohort-table__cell--lag-first {
+      padding-left: 2px;
+    }
+  }
+
+  .retention-cohort-table__cohort {
+    color: #475569;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .retention-cohort-table__baseline {
+    color: #94a3b8;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .retention-cohort-table__cell {
+    padding: 0 !important;
+  }
+
+  .retention-cohort-table__pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 2.5rem;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    font-synthesis: none;
+    letter-spacing: -0.025em;
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+    will-change: transform, box-shadow;
+  }
+
+  .retention-cohort-table__cell:not(.retention-cohort-table__cell--empty):hover
+    .retention-cohort-table__pill {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+    z-index: 2;
+    position: relative;
+  }
+
+  // 0% — chữ xám nhạt trên nền trắng
+  .retention-cohort-table__pill--empty {
+    background: #fff !important;
+    color: #d1d5db !important;
+    font-weight: 500;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .retention-cohort-table__cell--empty:hover .retention-cohort-table__pill {
+    transform: none;
+    box-shadow: none;
+  }
+
+  // CR — ô có thể bấm mở modal chi tiết
+  .retention-cohort-table__cell--clickable {
+    cursor: pointer;
+    outline: none;
+
+    &:focus-visible .retention-cohort-table__pill {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #8b5cf6;
+    }
+  }
+
+  .retention-cohort-table__cell--clickable:hover .retention-cohort-table__pill {
+    transform: translateY(-2px) scale(1.06);
+  }
+}
+
+// ─── NRR header màu xanh ──────────────────────────────────────────────────
+.retention-cohort-card--nrr {
+  .retention-cohort-card__head--nrr {
+    background: #effcf5;
+    border-bottom: 1px solid #e2e8f0;
+
+    .retention-cohort-card__title {
+      color: #166534;
+    }
+
+    .retention-cohort-card__title-icon {
+      color: #15803d;
+    }
+
+    .retention-cohort-card__hint {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      background: #fff;
+      color: #15803d;
+      border: 1px solid #86efac;
+      border-radius: $radius-md;
+    }
+  }
+}
+
+// ─── OR header màu xanh dương ───────────────────────────────────────────────
+.retention-cohort-card--or {
+  .retention-cohort-card__head--or {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bfdbfe 100%);
+    border-bottom: 1px solid #93c5fd;
+
+    .retention-cohort-card__title {
+      color: #1e3a8a;
+    }
+
+    .retention-cohort-card__title-icon {
+      color: #1d4ed8;
+    }
+
+    .retention-cohort-card__hint {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      background: #fff;
+      color: #1d4ed8;
+      border: 1px solid #3b82f6;
+      border-radius: $radius-md;
+    }
+  }
+}
+
+// ─── CR header màu tím ─────────────────────────────────────────────────────
+.retention-cohort-card--cr {
+  .retention-cohort-card__head--cr {
+    background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+    border-bottom: 1px solid #d8b4fe;
+
+    .retention-cohort-card__title {
+      color: #5b21b6;
+    }
+
+    .retention-cohort-card__title-icon {
+      color: #7c3aed;
+    }
+
+    .retention-cohort-card__hint {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      background: #fff;
+      color: #7c3aed;
+      border: 1px solid #a78bfa;
+      border-radius: $radius-md;
+    }
+  }
+}
+
+.retention-cohort-card__hint {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+// Bảng cohort retention dùng chung (NRR / OR / CR) — chỉ dùng heatmap format
+.retention-cohort-table {
+  // Layout & typography nằm trong .retention-cohort-card--heatmap
+}
+
+.retention-placeholder {
+  background: #fff;
+  border: 1px dashed #cbd5e1;
+  border-radius: $radius-lg;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.retention-placeholder__text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #64748b;
 }
 
 // Chart Card Styles
@@ -853,6 +1345,222 @@ $radius-xl: 16px;
   padding: 20px;
 }
 
+// Retention CR — modal chi tiết ô (6 KPI + bảng KH)
+.retention-cr-modal-overlay {
+  z-index: 1100;
+}
+
+.retention-cr-modal-content {
+  max-width: 960px;
+  width: 92%;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.retention-cr-modal-header {
+  flex-shrink: 0;
+  border-radius: $radius-lg $radius-lg 0 0;
+}
+
+.retention-cr-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.retention-cr-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .retention-cr-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.retention-cr-kpi {
+  border-radius: $radius-md;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+
+  &__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  &__value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  &--blue {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    .retention-cr-kpi__label {
+      color: #2563eb;
+    }
+    .retention-cr-kpi__value {
+      color: #1e3a8a;
+    }
+  }
+
+  &--green {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    .retention-cr-kpi__label {
+      color: #059669;
+    }
+    .retention-cr-kpi__value {
+      color: #064e3b;
+    }
+  }
+
+  &--orange {
+    background: #fff7ed;
+    border-color: #fed7aa;
+    .retention-cr-kpi__label {
+      color: #ea580c;
+    }
+    .retention-cr-kpi__value {
+      color: #9a3412;
+    }
+  }
+
+  &--purple {
+    background: #faf5ff;
+    border-color: #e9d5ff;
+    .retention-cr-kpi__label {
+      color: #9333ea;
+    }
+    .retention-cr-kpi__value {
+      color: #581c87;
+    }
+  }
+
+  &--emerald {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    .retention-cr-kpi__label {
+      color: #047857;
+    }
+    .retention-cr-kpi__value {
+      color: #065f46;
+    }
+  }
+
+  &--red {
+    background: #fef2f2;
+    border-color: #fecaca;
+    .retention-cr-kpi__label {
+      color: #dc2626;
+    }
+    .retention-cr-kpi__value {
+      color: #991b1b;
+    }
+  }
+}
+
+.retention-cr-table-scroll {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: $radius-md;
+  isolation: isolate;
+  position: relative;
+}
+
+.retention-cr-customer-table {
+  width: 100%;
+  font-size: 0.8125rem;
+  // separate + spacing 0: tránh lỗi sticky + border-collapse khiến pill “lọt” lên header
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    text-align: left;
+    padding: 8px 10px;
+    font-weight: 600;
+    color: #334155;
+    background-color: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.06);
+  }
+
+  td {
+    padding: 8px 10px;
+    vertical-align: middle;
+    background-color: #fff;
+    border-bottom: 1px solid #f1f5f9;
+    position: relative;
+    z-index: 0;
+  }
+
+  tr:hover td {
+    background-color: #f8fafc;
+  }
+
+  .retention-cr-badge {
+    position: relative;
+    z-index: 0;
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    &.retention-cr-badge--yes {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    &.retention-cr-badge--no {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+  }
+}
+
+.retention-cr-row--inactive {
+  opacity: 0.92;
+}
+
+.retention-cr-customer-table tbody tr.retention-cr-row--clickable {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #6366f1;
+    outline-offset: -2px;
+  }
+}
+
+// Giữ class gốc cho chỗ khác (nếu tái dùng) — trong bảng modal dùng nested ở trên
+.retention-cr-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &--yes {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &--no {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
 // Loading Spinner
 .animate-spin {
   animation: spin 1s linear infinite;
@@ -889,7 +1597,7 @@ $radius-xl: 16px;
     width: $sidebar-collapsed-width;
 
     .sidebar-brand h1 span,
-    .sidebar-year-filter .label,
+    .sidebar-year-label,
     .nav-label,
     .nav-item span,
     .nav-item .nav-badge,
@@ -902,12 +1610,9 @@ $radius-xl: 16px;
       justify-content: center;
     }
 
-    .year-btn-group {
-      flex-direction: column;
-    }
-
-    .sidebar-year-btn {
-      padding: 12px 8px;
+    .sidebar-report-badge {
+      padding: 10px;
+      font-size: 0.75rem;
     }
 
     .nav-item {

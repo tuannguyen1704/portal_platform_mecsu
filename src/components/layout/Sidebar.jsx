@@ -2,12 +2,19 @@
  * Sidebar Navigation Component
  */
 
+import { useMemo } from 'react';
 import { useData } from '../../context/DataContext';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, formatDashboardFilterSubtitle } from '../../utils/formatters';
 
 export default function Sidebar({ currentSection, onSectionChange }) {
-  const { filters, availableYears, updateFilter } = useData();
-  
+  const { filters } = useData();
+
+  // Badge text đồng bộ với bộ lọc header (OverviewSalesBar / Products page)
+  const badgeLabel = useMemo(
+    () => formatDashboardFilterSubtitle(filters),
+    [filters],
+  );
+
   const navItems = [
     {
       id: 'overview',
@@ -19,8 +26,28 @@ export default function Sidebar({ currentSection, onSectionChange }) {
         </svg>
       ),
     },
+    {
+      id: 'products',
+      label: 'Sản Phẩm',
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
+            d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+      ),
+    },
+    {
+      id: 'retention',
+      label: 'Retention',
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+      ),
+    },
   ];
-  
+
   return (
     <aside className="sidebar">
       {/* Brand */}
@@ -35,27 +62,19 @@ export default function Sidebar({ currentSection, onSectionChange }) {
           <span>VARIN</span>
         </h1>
       </div>
-      
-      {/* Year Filter */}
+
+      {/* Badge "Thời gian báo cáo" — đồng bộ với bộ lọc header */}
       <div className="sidebar-year-filter">
-        <div className="label">Thời gian báo cáo</div>
-        <div className="year-btn-group">
-          {availableYears.map(year => (
-            <button
-              key={year}
-              className={`sidebar-year-btn ${filters.year === year ? 'active' : ''}`}
-              onClick={() => updateFilter({ year })}
-            >
-              {year}
-            </button>
-          ))}
+        <p className="sidebar-year-label">Thời gian báo cáo</p>
+        <div className="sidebar-report-badge" title={badgeLabel}>
+          {badgeLabel}
         </div>
       </div>
-      
+
       {/* Navigation */}
       <nav className="sidebar-nav">
         <div className="nav-label">Báo cáo</div>
-        
+
         {navItems.map(item => (
           <div
             key={item.id}
@@ -67,7 +86,7 @@ export default function Sidebar({ currentSection, onSectionChange }) {
           </div>
         ))}
       </nav>
-      
+
       {/* Footer */}
       <div className="sidebar-footer">
         <div className="footer-content">

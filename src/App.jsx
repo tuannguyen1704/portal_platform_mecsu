@@ -11,6 +11,8 @@ import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 
 // Pages
 import Overview from "./pages/Overview";
+import Products from "./pages/Products";
+import Retention from "./pages/Retention";
 
 // Global Styles
 import "./styles/main.scss";
@@ -22,6 +24,8 @@ function App() {
         <Route element={<MainLayout />}>
           <Route path="/" element={<Navigate to="/overview" replace />} />
           <Route path="/overview" element={<ErrorBoundary><Overview /></ErrorBoundary>} />
+          <Route path="/products" element={<ErrorBoundary><Products /></ErrorBoundary>} />
+          <Route path="/retention" element={<ErrorBoundary><Retention /></ErrorBoundary>} />
         </Route>
         <Route
           path="*"

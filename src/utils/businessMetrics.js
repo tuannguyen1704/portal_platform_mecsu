@@ -389,7 +389,7 @@ export const calculateRevenueByBrand = (data, limit = 20) => {
 };
 
 /**
- * Calculate brand SKUs (top N)
+ * Calculate brand SKUs (top N) — cùng khóa brand với calculateRevenueByBrand.
  */
 export const calculateSkusByBrand = (data, limit = 20) => {
   if (!data || !data.length) return [];
@@ -397,24 +397,27 @@ export const calculateSkusByBrand = (data, limit = 20) => {
   const brandMap = new Map();
 
   for (const row of data) {
-    const brand = row.brand || row.thuong_hieu || "Unknown";
+    const rawBrand = row.brand_name || row.brand || row.thuong_hieu;
+    if (!rawBrand) continue;
 
-    if (!brandMap.has(brand)) {
-      brandMap.set(brand, {
-        brand,
+    if (!brandMap.has(rawBrand)) {
+      brandMap.set(rawBrand, {
+        brand: rawBrand,
         revenue: 0,
         orders: new Set(),
         skus: new Set(),
       });
     }
 
-    const stats = brandMap.get(brand);
+    const stats = brandMap.get(rawBrand);
     stats.revenue += row.total || 0;
     if (row.order_id) stats.orders.add(row.order_id);
-    if (row.part_id) stats.skus.add(row.part_id);
+    const skuKey = row.part_id || row.part_number;
+    if (skuKey) stats.skus.add(skuKey);
   }
 
   return Array.from(brandMap.values())
+    .filter((item) => item.brand && item.brand !== "Unknown")
     .map((item) => ({
       brand: item.brand,
       skus: item.skus.size,

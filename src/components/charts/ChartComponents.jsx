@@ -26,6 +26,14 @@ export const CHART_COLORS = [
   "#06b6d4",
   "#ec4899",
   "#84cc16",
+  "#f97316",
+  "#14b8a6",
+  "#a855f7",
+  "#22c55e",
+  "#eab308",
+  "#0ea5e9",
+  "#f43f5e",
+  "#6366f1",
 ];
 
 /**
@@ -134,6 +142,9 @@ export function CombinedChart({
   customerFormatter,
   hiddenBars = [],
   hiddenLines = [],
+  // Custom axis labels — defaults preserved for backward compatibility
+  leftLabel = "Doanh Thu",
+  rightLabel = "Số Lượng Khách",
 }) {
   const allHiddenBars = new Set(hiddenBars);
   const allHiddenLines = new Set(hiddenLines);
@@ -185,7 +196,7 @@ export function CombinedChart({
             revenueFormatter ? revenueFormatter(value) : value.toLocaleString()
           }
           label={{
-            value: "Doanh Thu",
+            value: leftLabel,
             angle: -90,
             position: "insideLeft",
             style: { fontSize: 10, fill: "#64748b", textAnchor: "middle" },
@@ -203,7 +214,7 @@ export function CombinedChart({
               : value.toLocaleString()
           }
           label={{
-            value: "Số Lượng Khách",
+            value: rightLabel,
             angle: 90,
             position: "insideRight",
             style: { fontSize: 10, fill: "#64748b", textAnchor: "middle" },

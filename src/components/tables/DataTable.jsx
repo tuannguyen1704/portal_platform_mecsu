@@ -18,6 +18,20 @@ function formatCell(value, column, row, onCustomerClick) {
 
   if (column.key === "brand_name" && !value) return "";
 
+  if (column.format === "productSku") {
+    const text = column.maxLength
+      ? truncateText(String(value ?? ""), column.maxLength)
+      : String(value ?? "");
+    return (
+      <span
+        className="block truncate font-medium leading-snug text-[#1a1a1a]"
+        title={String(value ?? "")}
+      >
+        {text}
+      </span>
+    );
+  }
+
   if (column.key === "customerName" && onCustomerClick) {
     const text = column.maxLength
       ? truncateText(String(value), column.maxLength)
@@ -84,6 +98,48 @@ function formatCell(value, column, row, onCustomerClick) {
       </span>
     );
   }
+  /** Top SP cards — màu theo mock (#0066FF) */
+  if (column.format === "revenueSkuPrimary") {
+    return (
+      <span className="font-semibold tabular-nums text-[#0066FF]">
+        {formatRevenueKpi(value)}
+      </span>
+    );
+  }
+  /** Top SP — số phụ (xám) */
+  if (column.format === "numberSkuMuted") {
+    const n = Number(value);
+    const s = Number.isFinite(n) ? n.toLocaleString("vi-VN") : "—";
+    return (
+      <span className="text-[13px] font-medium tabular-nums text-[#6b7280]">
+        {s}
+      </span>
+    );
+  }
+  /** Top SP — cột Đơn nổi bật (#28a745) */
+  if (column.format === "ordersSkuPrimary") {
+    return (
+      <span className="font-semibold tabular-nums text-[#28a745]">
+        {formatNumber(value)}
+      </span>
+    );
+  }
+  /** Top SP — cột KH nổi bật (#f1592a) */
+  if (column.format === "customersSkuPrimary") {
+    return (
+      <span className="font-semibold tabular-nums text-[#f1592a]">
+        {formatNumber(value)}
+      </span>
+    );
+  }
+  /** Doanh thu dạng Tr / Tỷ — màu xám (bảng không lấy DT làm trục chính) */
+  if (column.format === "revenueSkuMuted") {
+    return (
+      <span className="text-[13px] font-medium tabular-nums text-[#6b7280]">
+        {formatRevenueKpi(value)}
+      </span>
+    );
+  }
   if (column.format === "revenueKpiMuted") {
     return (
       <span className="font-semibold text-slate-500 tabular-nums">
@@ -137,10 +193,18 @@ export default function DataTable({
   title,
   /** Nội dung phụ dưới tiêu đề (vd. nhóm nút Ngày/Tháng/Quý/Năm) */
   titleExtra,
-  /** Ví dụ: Filter: Quý (2026-Q1) */
+  /** Chuỗi hoặc node (vd. badge kỳ báo cáo) */
   subtitle,
   /** Nếu không truyền: bảng kéo dài theo nội dung (không có thanh cuộn trong khung). */
   maxHeight,
+  /** Bảng nhỏ gọn (Top SP): chữ xs, padding thấp, ít viền */
+  compact = false,
+  /** Không kẻ ngang từng dòng — giống mock “không border giữa hàng” */
+  borderlessRows = false,
+  /** false = không overflow-x-auto (dùng với table-fixed trong cột grid) */
+  scrollableX = true,
+  /** table-fixed + w-full */
+  fixedLayout = false,
   pageSize = 20,
   showPagination = true,
   loading = false,
@@ -214,43 +278,101 @@ export default function DataTable({
     );
   }
 
+  const headCell = compact
+    ? "px-2 py-2 text-left text-[11px] font-semibold tracking-tight text-[#6b7280]"
+    : "px-4 py-3.5 text-left font-semibold text-slate-500";
+
+  const bodyCell = compact
+    ? "px-2 py-1.5 align-middle text-xs"
+    : "px-4 py-3.5 align-middle";
+
+  const idxCell = compact
+    ? "px-2 py-1.5 text-[11px] font-medium tabular-nums align-middle text-[#6b7280]"
+    : "px-4 py-3.5 text-slate-500 font-normal tabular-nums align-middle";
+
+  const wrapperOverflow =
+    maxHeight != null && maxHeight !== ""
+      ? "overflow-x-auto overflow-y-auto"
+      : scrollableX
+        ? "overflow-x-auto"
+        : "overflow-x-hidden";
+
+  const tableText = compact ? "text-xs antialiased" : "text-sm antialiased";
+
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
+    <div
+      className={
+        compact
+          ? "min-w-0 rounded-2xl border border-slate-100 bg-white shadow-sm"
+          : "rounded-xl border border-slate-200 bg-white shadow-sm"
+      }
+    >
       {title && (
-        <div className="px-6 py-4 border-b border-slate-200">
-          <h3 className="text-lg font-bold text-slate-900">{title}</h3>
-          {titleExtra ? <div className="mt-3">{titleExtra}</div> : null}
-          {subtitle ? (
-            <p
-              className={`text-xs text-slate-500 ${titleExtra ? "mt-3" : "mt-1.5"}`}
-            >
-              {subtitle}
-            </p>
+        <div
+          className={
+            compact
+              ? "border-b border-slate-100 px-3 py-2.5"
+              : "px-6 py-4 border-b border-slate-200"
+          }
+        >
+          <h3
+            className={
+              compact
+                ? "text-sm font-bold tracking-tight text-[#1a1a1a]"
+                : "text-lg font-bold text-slate-900"
+            }
+          >
+            {title}
+          </h3>
+          {titleExtra ? (
+            <div className={compact ? "mt-2" : "mt-3"}>{titleExtra}</div>
+          ) : null}
+          {subtitle != null &&
+          (typeof subtitle !== "string" || subtitle !== "") ? (
+            typeof subtitle === "string" ? (
+              <p
+                className={`text-[11px] text-[#6b7280] ${titleExtra ? "mt-2" : compact ? "mt-1.5" : "mt-1.5"}`}
+              >
+                {subtitle}
+              </p>
+            ) : (
+              <div
+                className={titleExtra ? "mt-2" : compact ? "mt-1.5" : "mt-1.5"}
+              >
+                {subtitle}
+              </div>
+            )
           ) : null}
         </div>
       )}
 
       <div
-        className={
-          maxHeight != null && maxHeight !== ""
-            ? "overflow-x-auto overflow-y-auto"
-            : "overflow-x-auto"
-        }
+        className={wrapperOverflow}
         style={
           maxHeight != null && maxHeight !== "" ? { maxHeight } : undefined
         }
       >
-        <table className="w-full text-sm antialiased">
-          <thead className="bg-slate-200/30 sticky top-0">
+        <table
+          className={`w-full ${tableText} ${fixedLayout ? "table-fixed" : ""}`}
+        >
+          <thead
+            className={
+              compact
+                ? "bg-slate-50/90"
+                : "bg-slate-200/30 sticky top-0"
+            }
+          >
             <tr>
-              <th className="px-4 py-3.5 text-left font-semibold text-slate-500 w-12">
+              <th
+                className={`${headCell} w-8 tabular-nums ${compact ? "" : "w-12"}`}
+              >
                 #
               </th>
               {tableColumns.map((column) => (
                 <th
                   key={column.key}
-                  className={`px-4 py-3.5 text-left font-semibold text-slate-500 ${
-                    column.sortable ? "cursor-pointer hover:bg-slate-200/40" : ""
+                  className={`${headCell} ${column.thClassName || ""} ${
+                    column.sortable ? "cursor-pointer hover:bg-slate-200/50" : ""
                   } ${
                     column.align === "right"
                       ? "text-right"
@@ -262,7 +384,7 @@ export default function DataTable({
                 >
                   {column.header}
                   {column.sortable && sortConfig.key === column.key && (
-                    <span className="ml-1">
+                    <span className="ml-0.5 text-[10px]">
                       {sortConfig.direction === "asc" ? "↑" : "↓"}
                     </span>
                   )}
@@ -276,6 +398,7 @@ export default function DataTable({
                 key={
                   row.id ??
                   row.customerId ??
+                  row.partNumber ??
                   row.salePerson ??
                   row.customerName ??
                   index
@@ -285,21 +408,25 @@ export default function DataTable({
                     ? () => onCustomerClick(row)
                     : undefined
                 }
-                className={`border-b border-slate-200/50 ${
-                  index % 2 === 1 ? "bg-slate-200/20" : "bg-white"
+                className={`${
+                  borderlessRows
+                    ? ""
+                    : `border-b border-slate-200/50 ${index % 2 === 1 ? "bg-slate-200/20" : "bg-white"}`
                 } ${
                   customerRowClick && onCustomerClick
                     ? "cursor-pointer hover:bg-slate-200/35 hover:shadow-sm"
-                    : "hover:bg-slate-200/25 transition-colors"
+                    : compact
+                      ? "hover:bg-slate-50/80"
+                      : "hover:bg-slate-200/25 transition-colors"
                 } transition-colors`}
               >
-                <td className="px-4 py-3.5 text-slate-500 font-normal tabular-nums align-middle">
+                <td className={idxCell}>
                   {(currentPage - 1) * pageSize + index + 1}
                 </td>
                 {tableColumns.map((column) => (
                   <td
                     key={column.key}
-                    className={`px-4 py-3.5 align-middle ${
+                    className={`${bodyCell} ${
                       column.align === "right"
                         ? "text-right"
                         : column.align === "center"
