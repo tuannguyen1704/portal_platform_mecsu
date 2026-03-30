@@ -310,9 +310,9 @@ export default function PersonalPage() {
         tooltip: {
           ...commonOptions.plugins?.tooltip,
           callbacks: {
-            label: (ctx: { parsed?: { y?: number } }) => {
+            label: (ctx: { parsed?: { y?: number | null } }) => {
               const y = ctx.parsed?.y;
-              return y !== undefined ? `Doanh thu: ${numericShortVi(Number(y))}` : '';
+              return y != null ? `Doanh thu: ${numericShortVi(Number(y))}` : '';
             },
           },
         },

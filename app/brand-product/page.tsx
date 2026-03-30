@@ -258,10 +258,10 @@ export default function BrandProductPage() {
       tooltip: {
         ...commonOptions.plugins?.tooltip,
         callbacks: {
-          label: (ctx: { dataset?: { label?: string }; parsed?: { y?: number } }) => {
+          label: (ctx: { dataset?: { label?: string }; parsed?: { y?: number | null } }) => {
             const label = ctx.dataset?.label ? `${ctx.dataset.label}: ` : '';
             const y = ctx.parsed?.y;
-            return `${label}${y !== undefined ? numericShortVi(Number(y)) : ''}`;
+            return `${label}${y != null ? numericShortVi(Number(y)) : ''}`;
           },
         },
       },
