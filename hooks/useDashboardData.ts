@@ -14,13 +14,27 @@ export function useDashboardData() {
     setLoading(true);
     setError(null);
     try {
-      const r = await fetch('/api/orders');
-      const res = await r.json();
-      if (res.success) {
-        setData(res.data || []);
-      } else {
-        setError(res.error || 'Không thể tải dữ liệu dashboard.');
+      const LIMIT = 10000;
+      let allData: any[] = [];
+      let page = 1;
+      let hasMore = true;
+
+      while (hasMore) {
+        const r = await fetch(`/api/orders?page=${page}&limit=${LIMIT}`);
+        const res = await r.json();
+        if (!res.success) {
+          setError(res.error || 'Không thể tải dữ liệu dashboard.');
+          setLoading(false);
+          return;
+        }
+        allData = allData.concat(res.data || []);
+        hasMore = res.data && res.data.length === LIMIT && page < res.totalPages;
+        page++;
+        // Safety cap
+        if (page > 100) break;
       }
+
+      setData(allData);
     } catch (err) {
       console.error("Failed to fetch data:", err);
       setError('Kết nối API thất bại. Vui lòng thử lại.');
