@@ -13,11 +13,17 @@ import {
   Tooltip,
   Legend,
   Filler,
+  LineController,
+  BarController,
+  DoughnutController,
 } from 'chart.js';
 
 ChartJS.register(
   CategoryScale,
   LinearScale,
+  LineController,
+  BarController,
+  DoughnutController,
   PointElement,
   LineElement,
   BarElement,
