@@ -13,11 +13,11 @@ import { ArrowRight } from 'lucide-react';
  * @param {number} props.index - Index for staggered animation
  * @param {Function} props.onNavigate - Navigation handler
  */
-const PlatformCard = ({ type, title, description, url, index, onNavigate }) => {
+const PlatformCard = ({ type, title, description, url, path, index, onNavigate }) => {
   
   const handleClick = () => {
     if (onNavigate) {
-      onNavigate(url);
+      onNavigate(url, path);
     } else {
       window.location.href = url;
     }

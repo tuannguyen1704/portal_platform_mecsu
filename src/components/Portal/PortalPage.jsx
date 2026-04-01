@@ -59,6 +59,7 @@ const PortalPage = () => {
       title: 'ERP System',
       description: 'Manage orders, inventory, and business operations',
       url: 'https://erp-msg.vercel.app/login',
+      path: '/erp',
       icon: Bot,
     },
     {
@@ -67,6 +68,7 @@ const PortalPage = () => {
       title: 'E-Commerce',
       description: 'Online store and customer order management',
       url: 'https://mecsuecom.vercel.app/overview',
+      path: '/ecommerce',
       icon: ShoppingCart,
     },
     {
@@ -75,19 +77,14 @@ const PortalPage = () => {
       title: 'Dealer Portal',
       description: 'Partner dealer order and distribution management',
       url: 'https://varin-dealer.vercel.app/',
+      path: '/dealer',
       icon: Users,
     },
   ];
 
   // Handle platform navigation — update URL bar to show platform path
-  const handleNavigate = (url) => {
-    try {
-      const urlObj = new URL(url);
-      const path = urlObj.pathname.replace(/\/$/, '') || '/';
-      window.history.pushState({ platform: url }, '', path);
-    } catch {
-      window.history.pushState({ platform: url }, '', '/');
-    }
+  const handleNavigate = (url, path) => {
+    window.history.pushState({ platform: url }, '', path);
     setSelectedPlatform(url);
   };
 
@@ -120,11 +117,24 @@ const PortalPage = () => {
     return () => window.removeEventListener('wheel', onWheel);
   }, []);
 
+  // Handle direct navigation to platform path (e.g. /erp, /dealer)
+  useEffect(() => {
+    const pathMap = {};
+    platforms.forEach((p) => { pathMap[p.path] = p.url; });
+
+    const pathname = window.location.pathname;
+    if (pathMap[pathname]) {
+      setSelectedPlatform(pathMap[pathname]);
+    }
+  }, []);
+
   // Handle browser back button
   useEffect(() => {
-    const onPopState = (e) => {
-      if (e.state && e.state.platform) {
-        setSelectedPlatform(e.state.platform);
+    const onPopState = () => {
+      const pathname = window.location.pathname;
+      const platform = platforms.find((p) => p.path === pathname);
+      if (platform) {
+        setSelectedPlatform(platform.url);
       } else {
         setSelectedPlatform(null);
       }
@@ -314,6 +324,7 @@ const PortalPage = () => {
                   title={platform.title}
                   description={platform.description}
                   url={platform.url}
+                  path={platform.path}
                   index={index}
                   onNavigate={handleNavigate}
                 />
