@@ -79,13 +79,21 @@ const PortalPage = () => {
     },
   ];
 
-  // Handle platform navigation
+  // Handle platform navigation — update URL bar to show platform path
   const handleNavigate = (url) => {
+    try {
+      const urlObj = new URL(url);
+      const path = urlObj.pathname.replace(/\/$/, '') || '/';
+      window.history.pushState({ platform: url }, '', path);
+    } catch {
+      window.history.pushState({ platform: url }, '', '/');
+    }
     setSelectedPlatform(url);
   };
 
-  // Handle back to portal
+  // Handle back to portal — restore URL
   const handleBack = () => {
+    window.history.pushState({}, '', '/');
     setSelectedPlatform(null);
   };
 
@@ -110,6 +118,19 @@ const PortalPage = () => {
     };
     window.addEventListener('wheel', onWheel, { passive: true });
     return () => window.removeEventListener('wheel', onWheel);
+  }, []);
+
+  // Handle browser back button
+  useEffect(() => {
+    const onPopState = (e) => {
+      if (e.state && e.state.platform) {
+        setSelectedPlatform(e.state.platform);
+      } else {
+        setSelectedPlatform(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   // Selection section animation
