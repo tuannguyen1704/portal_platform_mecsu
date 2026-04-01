@@ -3,8 +3,8 @@
  * File: js/modals.js
  */
 
-// Task API Configuration (same as customers.js)
-const MODAL_TASK_API_URL = '/api/tasks.php';
+// Task API Configuration (same as customers.js) - DISABLED for Vercel Demo
+const MODAL_TASK_API_URL = null; // '/api/tasks.php';
 
 // Cache for API task data in modals
 let modalTasksAPICache = {};
@@ -105,6 +105,7 @@ let currentTaskCustomerId = null;
 
 // Fetch customer tasks from API for modals
 async function fetchModalCustomerTasks(customerId) {
+    if (!MODAL_TASK_API_URL) return null; // Skip API call on Vercel
     try {
         const response = await fetch(`${MODAL_TASK_API_URL}?action=customer_tasks&customer_id=${customerId}`);
         const result = await response.json();
@@ -123,6 +124,7 @@ async function fetchModalCustomerTasks(customerId) {
 
 // Update task status via API from modals
 async function updateModalTaskStatus(customerTaskId, status, notes = '') {
+    if (!MODAL_TASK_API_URL) return false; // Skip API call on Vercel
     try {
         const response = await fetch(`${MODAL_TASK_API_URL}?action=update_status`, {
             method: 'POST',
@@ -247,6 +249,13 @@ async function toggleTaskComplete(taskId) {
 
     // If still no apiId, call ensure_task to create the DB record
     if (!apiId || apiId <= 0) {
+        if (!MODAL_TASK_API_URL) {
+            // On Vercel, just toggle local storage and return
+            status[taskId].completed = newCompleted;
+            saveTaskStatus(customerId, status);
+            renderTaskSection(customerId);
+            return;
+        }
         try {
             const ensureRes = await fetch(`${MODAL_TASK_API_URL}?action=ensure_task`, {
                 method: 'POST',
@@ -589,6 +598,7 @@ function renderTaskItemAPI(task) {
 // Toggle task completion with API - for modal popup
 // Direct DOM manipulation approach (no re-render to avoid flash)
 async function toggleTaskCompleteAPI(taskId, apiId) {
+    if (!MODAL_TASK_API_URL) return; // Skip API calls on Vercel
     const customerId = currentTaskCustomerId;
     if (!customerId) return;
 

@@ -4,8 +4,8 @@
  * Bảng xếp hạng Sale và Line dựa trên SO_Sale_ID (Sale lên đơn)
  */
 
-// Task API URL
-const RANKING_TASK_API_URL = '/api/tasks.php';
+// Task API URL - DISABLED for Vercel Demo
+const RANKING_TASK_API_URL = null; // '/api/tasks.php';
 
 // 6 CS Staff List - always show all of them in rankings
 const RANKING_CS_STAFF = [
@@ -170,6 +170,7 @@ function initRankingSection() {
 
 // Fetch staff task stats from API and render task rankings
 async function fetchAndRenderTaskRankings() {
+    if (!RANKING_TASK_API_URL) return; // Skip API call on Vercel
     const period = currentRankingMonth;
 
     // Cache for 5 minutes

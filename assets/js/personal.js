@@ -1,8 +1,8 @@
 // ==================== PERSONAL SECTION ====================
 // Dashboard cá nhân cho từng nhân viên (Main_Sale_Name)
 
-// Task API Configuration
-const TASK_API_URL = '/api/tasks.php';
+// Task API Configuration - DISABLED for Vercel Demo
+const TASK_API_URL = null; // '/api/tasks.php';
 
 // Cache for task data from API
 let staffTaskKPI = null;
@@ -304,6 +304,7 @@ function getStaffIdFromEmail(email) {
 
 // Fetch task KPIs for a staff member
 async function fetchStaffTaskKPI(staffId) {
+    if (!TASK_API_URL) return null; // Skip API call on Vercel
     try {
         const period = getCurrentPeriod();
         const response = await fetch(`${TASK_API_URL}?action=staff_kpi&staff_id=${staffId}&period=${period}`);
@@ -320,6 +321,7 @@ async function fetchStaffTaskKPI(staffId) {
 
 // Fetch task summary per customer for a staff member
 async function fetchStaffCustomerTasks(staffId) {
+    if (!TASK_API_URL) return null; // Skip API call on Vercel
     try {
         const period = getCurrentPeriod();
         const response = await fetch(`${TASK_API_URL}?action=staff_customer_tasks&staff_id=${staffId}&period=${period}`);
@@ -336,6 +338,7 @@ async function fetchStaffCustomerTasks(staffId) {
 
 // Fetch task completion summary per task template for a staff member
 async function fetchStaffTaskSummary(staffId) {
+    if (!TASK_API_URL) return null; // Skip API call on Vercel
     try {
         const period = getCurrentPeriod();
         const response = await fetch(`${TASK_API_URL}?action=staff_task_summary&staff_id=${staffId}&period=${period}`);

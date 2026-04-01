@@ -3,8 +3,8 @@
  * File: js/customers.js
  */
 
-// Task API Configuration
-const CUSTOMER_TASK_API_URL = '/api/tasks.php';
+// Task API Configuration - DISABLED for Vercel Demo
+const CUSTOMER_TASK_API_URL = null; // '/api/tasks.php';
 
 // Cache for API task data
 let customerTasksAPICache = {}; // { customerId: { tasks: [], lastFetched: timestamp } }
@@ -248,6 +248,7 @@ async function fetchCustomerScoresFromAPI(forceRefresh = false) {
         return customerScoresAPICache;
     }
 
+    if (!CUSTOMER_TASK_API_URL) return null; // Skip API call on Vercel
     try {
         const response = await fetch(`${CUSTOMER_TASK_API_URL}?action=customer_scores`);
         const result = await response.json();
@@ -265,6 +266,7 @@ async function fetchCustomerScoresFromAPI(forceRefresh = false) {
 
 // Fetch customer tasks from API
 async function fetchCustomerTasksFromAPI(customerId) {
+    if (!CUSTOMER_TASK_API_URL) return null; // Skip API call on Vercel
     try {
         const response = await fetch(`${CUSTOMER_TASK_API_URL}?action=customer_tasks&customer_id=${customerId}`);
         const result = await response.json();
@@ -285,6 +287,7 @@ async function fetchCustomerTasksFromAPI(customerId) {
 
 // Update task status via API
 async function updateTaskStatusViaAPI(customerTaskId, status, notes = '') {
+    if (!CUSTOMER_TASK_API_URL) return false; // Skip API call on Vercel
     try {
         const response = await fetch(`${CUSTOMER_TASK_API_URL}?action=update_status`, {
             method: 'POST',
@@ -1240,6 +1243,7 @@ function renderTaskCheckbox(customerId, task, isCompleted) {
 
 // Toggle task completion via API (smooth UI version)
 async function toggleTaskCompletionAPI(customerId, taskId, apiId, completed) {
+    if (!CUSTOMER_TASK_API_URL) return; // Skip API calls on Vercel
     const newStatus = completed ? 'completed' : 'pending';
 
     // 1. Get task point for score calculation
@@ -1505,6 +1509,7 @@ function loadTaskCompletion() {
 
 // Fetch all staff task statistics from API
 async function fetchAllStaffTaskStats() {
+    if (!CUSTOMER_TASK_API_URL) return null; // Skip API call on Vercel
     try {
         const response = await fetch(`${CUSTOMER_TASK_API_URL}?action=all_staff_stats`);
         const result = await response.json();
