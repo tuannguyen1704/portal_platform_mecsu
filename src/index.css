@@ -1,0 +1,34 @@
+/* Import portal styles */
+@import './styles/portal/index.scss';
+
+/* Tailwind CSS v4 imports */
+@import "tailwindcss";
+
+/* Additional global styles */
+:root {
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Body margin + overflow-x after Tailwind (prevents horizontal scrollbar from layout/blur) */
+body {
+  margin: 0;
+  background-color: #0d0d1a;
+  min-height: 100vh;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* Custom component classes */
+.glass-effect {
+  background: rgba(30, 30, 50, 0.45);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Button CTA border animation override */
+span.cb-btn_cta-border {
+  animation: "";
+}
