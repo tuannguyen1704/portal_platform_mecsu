@@ -1,0 +1,786 @@
+/**
+ * Dashboard Styles
+ * File: css/styles.css
+ *
+ * Sections:
+ * 1. Base styles
+ * 2. Filter buttons
+ * 3. Retention table
+ * 4. Modal styles
+ * 5. Responsive
+ */
+
+/* ===========================================
+   1. BASE STYLES
+   =========================================== */
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+/* ===========================================
+   2. FILTER BUTTONS
+   =========================================== */
+.filter-btn,
+.filter-btn-qty,
+.filter-btn-cat,
+.filter-btn-brand,
+.filter-btn-prod-rev,
+.filter-btn-cust,
+.filter-btn-ord,
+.filter-btn-sku,
+.filter-btn-line,
+.filter-btn-sp,
+.filter-btn-personal,
+.year-filter-btn,
+.retention-line-btn,
+.retention-cohort-btn,
+.personal-retention-time-btn {
+    transition: all 0.3s ease;
+}
+
+.filter-btn.active,
+.filter-btn-qty.active,
+.filter-btn-cat.active,
+.filter-btn-brand.active,
+.filter-btn-prod-rev.active,
+.filter-btn-cust.active,
+.filter-btn-ord.active,
+.filter-btn-sku.active,
+.filter-btn-line.active,
+.filter-btn-sp.active,
+.filter-btn-personal.active,
+.year-filter-btn.active,
+.retention-line-btn.active,
+.retention-cohort-btn.active,
+.personal-retention-time-btn.active {
+    background-color: white;
+    color: #0891b2;
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2), 0 0 20px rgba(6, 182, 212, 0.3), 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+}
+
+.filter-btn:hover:not(.active),
+.filter-btn-qty:hover:not(.active),
+.filter-btn-cat:hover:not(.active),
+.filter-btn-brand:hover:not(.active),
+.filter-btn-prod-rev:hover:not(.active),
+.filter-btn-cust:hover:not(.active),
+.filter-btn-ord:hover:not(.active),
+.filter-btn-sku:hover:not(.active),
+.filter-btn-line:hover:not(.active),
+.filter-btn-sp:hover:not(.active),
+.filter-btn-personal:hover:not(.active),
+.year-filter-btn:hover:not(.active),
+.retention-line-btn:hover:not(.active),
+.retention-cohort-btn:hover:not(.active),
+.personal-retention-time-btn:hover:not(.active) {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Retention Filter Button Styles */
+.retention-filter-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+    border: 2px solid transparent;
+    background-color: white;
+    color: #6b7280;
+    border-color: #e5e7eb;
+}
+
+.retention-filter-btn.active {
+    background-color: #10b981;
+    color: white;
+    border-color: #10b981;
+}
+
+.retention-filter-btn:not(.active):hover {
+    background-color: #f9fafb;
+    border-color: #d1d5db;
+}
+
+/* Retention Line Button Styles */
+.retention-line-btn.active {
+    background-color: #4f46e5;
+    color: white;
+    border-color: #4f46e5;
+}
+
+/* Retention Time Button Styles */
+.retention-time-btn {
+    color: #6b7280;
+    background-color: transparent;
+}
+
+.retention-time-btn.active {
+    background-color: #10b981;
+    color: white;
+}
+
+.retention-time-btn:not(.active):hover {
+    background-color: #f3f4f6;
+}
+
+/* Customer Chart Filter Buttons */
+.cust-chart-filter-btn {
+    color: #6b7280;
+    background-color: transparent;
+}
+
+.cust-chart-filter-btn.active {
+    background-color: #f97316;
+    color: white;
+}
+
+.cust-chart-filter-btn:not(.active):hover {
+    background-color: #f3f4f6;
+}
+
+/* ===========================================
+   3. RETENTION TABLE
+   =========================================== */
+
+/* Fix: Main content không sát lề phải */
+.retention-table-wrapper {
+    padding-right: 16px;
+}
+
+/* Container cho overflow-x */
+.retention-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    table-layout: auto;
+}
+
+.retention-table th {
+    background-color: #ffffff;
+    padding: 12px 4px;
+    text-align: center;
+    font-weight: 500;
+    color: #9ca3af;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+    font-size: 0.75rem;
+}
+
+.retention-table th:first-child {
+    text-align: left;
+    padding-left: 16px;
+    min-width: 85px;
+    color: #374151;
+    font-weight: 600;
+}
+
+.retention-table th:nth-child(2) {
+    min-width: 70px;
+    color: #374151;
+    font-weight: 600;
+}
+
+.retention-table td {
+    padding: 3px 2px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.retention-table td:first-child {
+    text-align: left;
+    font-weight: 500;
+    color: #374151;
+    padding: 10px 16px;
+}
+
+.retention-table td:nth-child(2) {
+    font-weight: 500;
+    color: #9ca3af;
+    padding: 10px 8px;
+}
+
+.retention-table tr:hover td:first-child,
+.retention-table tr:hover td:nth-child(2) {
+    background-color: #f9fafb;
+}
+
+.retention-cell {
+    font-weight: 500;
+    padding: 10px 0;
+    display: block;
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+    transition: all 0.15s ease;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+.retention-cell:hover {
+    transform: scale(1.08);
+    z-index: 10;
+    box-shadow: 0 0 0 1px #6b7280;
+    border-radius: 2px;
+}
+
+.retention-empty {
+    background-color: #ffffff;
+}
+
+/* ===========================================
+   4. MODAL STYLES
+   =========================================== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+}
+
+/* Modal layers - phải cao hơn sidebar (z-index: 100) */
+#retentionModal {
+    z-index: 1000;
+}
+
+#customerModal {
+    z-index: 1100;
+}
+
+#brandModal {
+    z-index: 1100;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    max-width: 900px;
+    width: 95%;
+    max-height: 85vh;
+    overflow: hidden;
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+    color: white;
+}
+
+.modal-header h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.modal-close {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+}
+
+.modal-close:hover {
+    background: rgba(255,255,255,0.3);
+}
+
+.modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    max-height: calc(85vh - 80px);
+}
+
+.modal-summary {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.modal-summary-card {
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    border: 1px solid #e2e8f0;
+}
+
+.modal-summary-card .label {
+    font-size: 0.75rem;
+    color: #64748b;
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.modal-summary-card .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.modal-summary-card.revenue .value { color: #3B82F6; }
+.modal-summary-card.customers .value { color: #F97316; }
+.modal-summary-card.skus .value { color: #10B981; }
+.modal-summary-card.orders .value { color: #8B5CF6; }
+
+.modal-table-container {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.modal-table {
+    width: 100%;
+    font-size: 0.875rem;
+}
+
+.modal-table thead {
+    background: #f1f5f9;
+    position: sticky;
+    top: 0;
+}
+
+.modal-table th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+}
+
+.modal-table th:not(:first-child) {
+    text-align: right;
+}
+
+.modal-table td {
+    padding: 10px 16px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.modal-table td:not(:first-child) {
+    text-align: right;
+}
+
+.modal-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.modal-table .customer-name {
+    font-weight: 500;
+    color: #1e293b;
+    max-width: 350px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Task To Do Styles */
+.task-group {
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    overflow: hidden;
+}
+
+.task-group-header {
+    padding: 8px 12px;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.task-group-header.cs { background: #dbeafe; color: #1e40af; }
+.task-group-header.bd { background: #fef3c7; color: #92400e; }
+.task-group-header.thien { background: #fce7f3; color: #9d174d; }
+
+.task-section-label {
+    padding: 4px 12px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #64748b;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+}
+
+.task-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-top: 1px solid #f1f5f9;
+    font-size: 0.7rem;
+    color: #475569;
+}
+
+.task-item:hover {
+    background: #f8fafc;
+}
+
+.task-item.completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.task-item.completed .task-text {
+    text-decoration: line-through;
+    opacity: 0.7;
+}
+
+.task-checkbox {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid #cbd5e1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.task-checkbox:hover {
+    border-color: #22c55e;
+}
+
+.task-item.completed .task-checkbox {
+    background: #22c55e;
+    border-color: #22c55e;
+}
+
+.task-checkbox svg {
+    width: 10px;
+    height: 10px;
+    color: white;
+    display: none;
+}
+
+.task-item.completed .task-checkbox svg {
+    display: block;
+}
+
+.task-text {
+    flex: 1;
+    line-height: 1.3;
+}
+
+.task-upload {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+
+.task-upload:hover {
+    background: #e2e8f0;
+}
+
+.task-upload.has-image {
+    background: #dbeafe;
+    border-color: #3b82f6;
+}
+
+.task-upload svg {
+    width: 12px;
+    height: 12px;
+    color: #64748b;
+}
+
+.task-upload.has-image svg {
+    color: #3b82f6;
+}
+
+/* ===========================================
+   5. RETENTION MODAL COMPACT
+   =========================================== */
+/* Header compact hơn */
+#retentionModal .modal-header {
+    padding: 12px 20px;
+}
+
+#retentionModal .modal-header h2 {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+#retentionModal .modal-header p {
+    font-size: 0.75rem;
+    margin-top: 2px;
+}
+
+/* Body compact hơn */
+#retentionModal .modal-body {
+    padding: 16px 20px;
+}
+
+/* Summary cards nhỏ hơn */
+#retentionModal .modal-body > div:first-child {
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+#retentionModal .modal-body > div:first-child > div {
+    padding: 12px;
+}
+
+#retentionModal .modal-body > div:first-child .text-2xl {
+    font-size: 1.125rem;
+}
+
+#retentionModal .modal-body > div:first-child .text-sm {
+    font-size: 0.7rem;
+}
+
+/* Customer list compact */
+#retentionModal .bg-gray-50 {
+    padding: 12px;
+}
+
+#retentionModal .bg-gray-50 h4 {
+    margin-bottom: 8px;
+}
+
+/* Footer compact */
+#retentionModal .px-6.py-4 {
+    padding: 12px 20px;
+}
+
+/* ===========================================
+   6. CUSTOMER TAB STYLES
+   =========================================== */
+.customer-tab-btn {
+    color: #64748b;
+    background-color: transparent;
+}
+
+.customer-tab-btn.active {
+    background-color: white;
+    color: #f97316;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.customer-tab-btn:not(.active):hover {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+.customer-tab-content {
+    display: none;
+}
+
+.customer-tab-content.active {
+    display: block;
+}
+
+/* Task Type Cards */
+.task-type-card {
+    background: white;
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #e2e8f0;
+}
+
+.task-type-card:hover {
+    border-color: #3b82f6;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15);
+}
+
+.task-type-card.active {
+    border-color: #3b82f6;
+    background: #eff6ff;
+}
+
+/* ===========================================
+   7. CHART EXPAND MODAL
+   =========================================== */
+#chartExpandModal {
+    z-index: 1200;
+}
+
+#chartExpandModal .modal-content {
+    width: 90vw;
+    max-width: 90vw;
+    height: 90vh;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+
+#chartExpandModal .modal-header {
+    padding: 16px 24px;
+    flex-shrink: 0;
+}
+
+#chartExpandModal .modal-body {
+    flex: 1;
+    padding: 16px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    overflow: hidden;
+}
+
+#chartExpandModal .chart-container-expanded {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+}
+
+/* Expand button on charts */
+.chart-expand-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 32px;
+    height: 32px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.chart-expand-btn:hover {
+    background: #f1f5f9;
+    transform: scale(1.1);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.chart-expand-btn svg {
+    width: 18px;
+    height: 18px;
+    color: #64748b;
+}
+
+/* Inline expand button (next to title) */
+.chart-expand-btn-inline {
+    width: 22px;
+    height: 22px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.chart-expand-btn-inline:hover {
+    background: #e2e8f0;
+    transform: scale(1.1);
+}
+
+.chart-expand-btn-inline svg {
+    width: 14px;
+    height: 14px;
+    color: #64748b;
+}
+
+/* Compact chart card for grid */
+.chart-card-compact {
+    background: white;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    position: relative;
+}
+
+.chart-card-compact .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    gap: 8px;
+}
+
+.chart-card-compact .chart-header h2 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.chart-card-compact .chart-header p {
+    font-size: 0.7rem;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.chart-card-compact .chart-filters {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.chart-card-compact .filter-group {
+    background: #f1f5f9;
+    padding: 2px;
+    border-radius: 6px;
+    display: flex;
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+
+.chart-card-compact .filter-group button {
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+/* ===========================================
+   8. RESPONSIVE
+   =========================================== */
+@media (max-width: 640px) {
+    .modal-summary {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

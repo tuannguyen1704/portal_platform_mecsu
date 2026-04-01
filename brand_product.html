@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VARIN - Báo Cáo Sản Phẩm Theo Brand</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        .dashboard-container { display: flex; min-height: 100vh; }
+
+        .sidebar {
+            width: 220px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            position: fixed; top: 0; left: 0; height: 100vh; z-index: 100;
+            display: flex; flex-direction: column;
+            box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .main-content {
+            margin-left: 220px; flex: 1;
+            background: #f1f5f9; min-height: 100vh;
+        }
+
+        .sidebar-brand { padding: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-brand h1 {
+            font-size: 1.25rem; font-weight: 700; color: white;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .sidebar-brand .logo-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+        }
+
+        .sidebar-nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+        .nav-label {
+            font-size: 0.65rem; font-weight: 600; color: #475569;
+            text-transform: uppercase; letter-spacing: 0.5px;
+            padding: 0 10px; margin-bottom: 6px;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 8px;
+            font-size: 0.85rem; font-weight: 500; color: #94a3b8;
+            cursor: pointer; transition: all 0.2s; margin-bottom: 2px;
+            border: 1px solid transparent; text-decoration: none;
+        }
+        .nav-item:hover { color: white; background: rgba(255,255,255,0.05); }
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa; border-color: rgba(59, 130, 246, 0.3);
+        }
+        .nav-item .nav-icon { width: 18px; height: 18px; opacity: 0.7; }
+        .nav-item.active .nav-icon { opacity: 1; }
+
+        .sidebar-footer {
+            padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.7rem; color: #475569;
+        }
+        .sidebar-footer .update-time { color: #22c55e; font-weight: 500; }
+        .sidebar-footer .footer-content {
+            display: flex; align-items: center; gap: 8px;
+        }
+        .refresh-btn {
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px; padding: 4px 6px; cursor: pointer;
+            color: #94a3b8; transition: all 0.2s; display: flex; align-items: center;
+        }
+        .refresh-btn:hover { background: rgba(59,130,246,0.2); color: #60a5fa; border-color: rgba(59,130,246,0.4); }
+        .refresh-btn.loading { opacity: 0.5; cursor: not-allowed; }
+        .refresh-btn.loading svg { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .content-header {
+            background: white; padding: 20px 32px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .content-header h2 { font-size: 1.5rem; font-weight: 700; color: #1e293b; }
+        .content-header .subtitle { font-size: 0.875rem; color: #64748b; margin-top: 4px; }
+
+        .bp-filter-btn {
+            padding: 6px 14px; border-radius: 6px; font-size: 0.8rem;
+            font-weight: 600; border: 1px solid #e2e8f0; background: white;
+            color: #64748b; cursor: pointer; transition: all 0.2s;
+        }
+        .bp-filter-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+        .bp-filter-btn.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+            color: white; border-color: transparent;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+        }
+
+        .chart-card {
+            background: white; border-radius: 12px;
+            border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 16px;
+        }
+        .chart-card h3 {
+            font-size: 0.9rem; font-weight: 600; color: #334155; margin-bottom: 12px;
+        }
+
+        .brand-dd-item {
+            padding: 8px 12px; cursor: pointer; font-size: 0.85rem;
+            color: #334155; border-bottom: 1px solid #f1f5f9;
+        }
+        .brand-dd-item:hover, .brand-dd-item.active {
+            background: #eff6ff; color: #2563eb;
+        }
+        .brand-dd-group {
+            padding: 6px 12px; font-size: 0.7rem; font-weight: 600;
+            color: #94a3b8; text-transform: uppercase; background: #f8fafc;
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <div class="dashboard-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <h1>
+                    <div class="logo-icon">
+                        <svg width="18" height="18" fill="white" viewBox="0 0 24 24">
+                            <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                        </svg>
+                    </div>
+                    VARIN
+                </h1>
+                <p style="font-size: 0.7rem; color: #64748b; margin-top: 4px;">Báo Cáo Sản Phẩm Theo Brand</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-label">Điều hướng</div>
+
+                <a class="nav-item" href="index.html">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                    </svg>
+                    <span>Dashboard Chính</span>
+                </a>
+
+                <a class="nav-item active" href="brand_product.html">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                    </svg>
+                    <span>Brand Product</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="footer-content">
+                    <button id="refresh-data-btn" class="refresh-btn" onclick="refreshBrandProductData()" title="Cập nhật dữ liệu mới">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M23 4v6h-6M1 20v-6h6"/>
+                            <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+                        </svg>
+                    </button>
+                    <div>Cập nhật: <span class="update-time" id="sidebar-update-time">--</span></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <!-- Header -->
+            <header class="content-header">
+                <div>
+                    <h2>Báo Cáo Sản Phẩm Theo Brand</h2>
+                    <p class="subtitle">Doanh thu, khách hàng và hiệu suất bán hàng theo thương hiệu</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right">
+                        <p class="text-xs text-slate-400">Demo Mode</p>
+                        <p class="text-sm font-semibold text-slate-700">VARIN</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Filter Bar -->
+            <div class="p-6 pb-0">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <!-- Brand Filter (searchable) -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-slate-600">Brand:</label>
+                            <div class="relative" id="brandDropdownWrapper">
+                                <input type="text" id="brandSearchInput" placeholder="Tất cả Brand" autocomplete="off"
+                                    class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 w-[220px]"
+                                    onfocus="openBrandDropdown()" oninput="filterBrandDropdown()">
+                                <input type="hidden" id="brandFilter" value="_ALL_">
+                                <div id="brandDropdownList" class="hidden absolute z-50 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg max-h-[300px] overflow-y-auto"></div>
+                            </div>
+                        </div>
+
+                        <!-- Time Type Filter -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-slate-600">Thời gian:</label>
+                            <div class="flex gap-1">
+                                <button class="bp-filter-btn active" onclick="setTimeType('month', this)">Tháng</button>
+                                <button class="bp-filter-btn" onclick="setTimeType('quarter', this)">Quý</button>
+                                <button class="bp-filter-btn" onclick="setTimeType('year', this)">Năm</button>
+                            </div>
+                        </div>
+
+                        <!-- Time Value Filter -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-slate-600">Chọn:</label>
+                            <select id="timeValueFilter" onchange="onTimeValueChange()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[160px]">
+                            </select>
+                        </div>
+
+                        <div class="border-l border-slate-200 h-8 mx-1"></div>
+
+                        <!-- Target Filter (Đối Tượng) -->
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-semibold text-slate-600">Đối Tượng:</label>
+                            <select id="targetFilter" onchange="onTargetFilterChange()" class="text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[180px]">
+                                <option value="_ALL_">Tất cả</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="p-6 pb-0">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <!-- Revenue -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex justify-between items-start mb-1">
+                            <p class="text-slate-500 text-xs font-medium">Tổng Doanh Thu</p>
+                            <span id="kpi-bp-revenue-change" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-400">--</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900" id="kpi-bp-revenue">0</h3>
+                        <p class="text-xs text-slate-400 mt-1" id="kpi-bp-revenue-label">--</p>
+                    </div>
+                    <!-- Customers -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex justify-between items-start mb-1">
+                            <p class="text-slate-500 text-xs font-medium">Tổng Khách Hàng</p>
+                            <span id="kpi-bp-customers-change" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-400">--</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900" id="kpi-bp-customers">0</h3>
+                        <p class="text-xs text-slate-400 mt-1" id="kpi-bp-customers-label">--</p>
+                    </div>
+                    <!-- Orders -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex justify-between items-start mb-1">
+                            <p class="text-slate-500 text-xs font-medium">Tổng Đơn Hàng</p>
+                            <span id="kpi-bp-orders-change" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-400">--</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900" id="kpi-bp-orders">0</h3>
+                        <p class="text-xs text-slate-400 mt-1" id="kpi-bp-orders-label">--</p>
+                    </div>
+                    <!-- SKUs -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex justify-between items-start mb-1">
+                            <p class="text-slate-500 text-xs font-medium">Tổng SKUs</p>
+                            <span id="kpi-bp-skus-change" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-400">--</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900" id="kpi-bp-skus">0</h3>
+                        <p class="text-xs text-slate-400 mt-1" id="kpi-bp-skus-label">--</p>
+                    </div>
+                    <!-- New Customers -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex justify-between items-start mb-1">
+                            <p class="text-slate-500 text-xs font-medium">KH Mới</p>
+                            <span id="kpi-bp-new-change" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-400">--</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900" id="kpi-bp-new">0</h3>
+                        <p class="text-xs text-slate-400 mt-1" id="kpi-bp-new-label">--</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Charts: Revenue, Orders, Customers, SKUs -->
+            <div class="p-6 pb-0">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="chart-card">
+                        <h3>Doanh Thu Theo Thời Gian</h3>
+                        <div class="relative h-[250px] w-full">
+                            <canvas id="bpRevenueChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Đơn Hàng Theo Thời Gian</h3>
+                        <div class="relative h-[250px] w-full">
+                            <canvas id="bpOrdersChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Khách Hàng Theo Thời Gian</h3>
+                        <div class="relative h-[250px] w-full">
+                            <canvas id="bpCustomersChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>SKUs Theo Thời Gian</h3>
+                        <div class="relative h-[250px] w-full">
+                            <canvas id="bpSkusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Platform Pie Chart -->
+            <div class="p-6 pb-0">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="chart-card">
+                        <h3>Tỉ Lệ Doanh Thu Theo Nền Tảng</h3>
+                        <div class="relative h-[300px] w-full">
+                            <canvas id="bpPlatformChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Chi Tiết Nền Tảng</h3>
+                        <div id="platformDetailTable" class="overflow-x-auto">
+                            <p class="text-slate-400 text-sm">Chọn bộ lọc để xem dữ liệu</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sale Person Ranking -->
+            <div class="p-6 pb-0">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="chart-card lg:col-span-2">
+                        <h3>Xếp Hạng Doanh Thu Theo Sale Person (SO)</h3>
+                        <div id="salePersonTable" class="overflow-x-auto">
+                            <p class="text-slate-400 text-sm">Chọn bộ lọc để xem dữ liệu</p>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Tỉ Lệ Doanh Thu Sale Person</h3>
+                        <div class="relative h-[300px] w-full">
+                            <canvas id="bpSalePersonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer List -->
+            <div class="p-6 pb-6">
+                <div class="chart-card">
+                    <h3>Danh Sách Khách Hàng Đã Mua</h3>
+                    <div id="customerListTable" class="overflow-x-auto">
+                        <p class="text-slate-400 text-sm">Chọn bộ lọc để xem dữ liệu</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data -->
+    <script src="data/brand_product_data.js?v=__DATA_VERSION__"></script>
+    <!-- Logic -->
+    <script src="assets/js/brand-product.js?v=20260305b"></script>
+    <script>
+    // Track data file version to detect updates
+    var initialDataVersion = '__DATA_VERSION__';
+    var pollTimer = null;
+
+    function pollRefreshStatus(btn) {
+        var attempts = 0;
+        var maxAttempts = 60; // 60 * 10s = 10 minutes max
+        if (pollTimer) clearInterval(pollTimer);
+
+        // Show progress in button area
+        var statusEl = document.createElement('span');
+        statusEl.id = 'refresh-status';
+        statusEl.style.cssText = 'color:#60a5fa; font-size:0.7rem; display:block; margin-top:4px;';
+        statusEl.textContent = 'Đang cập nhật...';
+        btn.parentElement.appendChild(statusEl);
+
+        pollTimer = setInterval(function() {
+            attempts++;
+            statusEl.textContent = 'Đang cập nhật... (' + (attempts * 10) + 's)';
+
+            // Check by fetching a tiny bit of the data file with cache-bust
+            fetch('data/brand_product_data.js?check=' + Date.now(), { method: 'HEAD' })
+            .then(function(r) {
+                var lastMod = r.headers.get('Last-Modified');
+                if (lastMod) {
+                    var fileTime = new Date(lastMod).getTime();
+                    var startTime = new Date().getTime() - (attempts * 10000);
+                    // If file was modified after we started the refresh
+                    if (fileTime > startTime) {
+                        clearInterval(pollTimer);
+                        pollTimer = null;
+                        statusEl.textContent = 'Hoàn tất! Đang reload...';
+                        btn.classList.remove('loading');
+                        btn.disabled = false;
+                        setTimeout(function() { location.reload(); }, 1000);
+                    }
+                }
+            })
+            .catch(function() {});
+
+            if (attempts >= maxAttempts) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                statusEl.textContent = 'Timeout - bấm F5 thủ công';
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }, 10000); // Check every 10 seconds
+    }
+
+    function refreshBrandProductData() {
+        alert('Tính năng cập nhật dữ liệu không khả dụng trên Vercel Demo.\nVui lòng truy cập trang chính để cập nhật dữ liệu.');
+    }
+    }
+    </script>
+</body>
+</html>
